@@ -9,6 +9,7 @@ import type { Application } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -74,6 +75,9 @@ export default function Applications() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Add New Application</DialogTitle>
+              <DialogDescription>
+                Track a new job application by entering the details below.
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 pt-4">
               <div className="space-y-2">
