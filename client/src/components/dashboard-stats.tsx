@@ -1,36 +1,44 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Briefcase, Calendar, CheckCircle2, TrendingUp } from "lucide-react";
+import type { Application } from "@shared/schema";
 
-export function DashboardStats() {
-  //todo: remove mock functionality
+interface DashboardStatsProps {
+  applications: Application[];
+}
+
+export function DashboardStats({ applications }: DashboardStatsProps) {
+  const activeCount = applications.filter(a => a.status === "applied" || a.status === "interview").length;
+  const interviewCount = applications.filter(a => a.status === "interview").length;
+  const offerCount = applications.filter(a => a.status === "offer").length;
+  
   const stats = [
     {
       title: "Active Applications",
-      value: "12",
+      value: activeCount.toString(),
       icon: Briefcase,
-      change: "+3 this week",
-      changeType: "positive" as const,
-    },
-    {
-      title: "Interviews Scheduled",
-      value: "5",
-      icon: Calendar,
-      change: "+2 upcoming",
-      changeType: "positive" as const,
-    },
-    {
-      title: "Offers Received",
-      value: "2",
-      icon: CheckCircle2,
-      change: "1 pending response",
+      change: `${applications.length} total`,
       changeType: "neutral" as const,
     },
     {
-      title: "Profile Score",
-      value: "92%",
+      title: "Interviews Scheduled",
+      value: interviewCount.toString(),
+      icon: Calendar,
+      change: interviewCount > 0 ? "Good progress!" : "Keep applying",
+      changeType: interviewCount > 0 ? "positive" as const : "neutral" as const,
+    },
+    {
+      title: "Offers Received",
+      value: offerCount.toString(),
+      icon: CheckCircle2,
+      change: offerCount > 0 ? "Congratulations!" : "Coming soon",
+      changeType: offerCount > 0 ? "positive" as const : "neutral" as const,
+    },
+    {
+      title: "Success Rate",
+      value: applications.length > 0 ? `${Math.round((interviewCount / applications.length) * 100)}%` : "0%",
       icon: TrendingUp,
-      change: "+8% improvement",
-      changeType: "positive" as const,
+      change: "Interview rate",
+      changeType: "neutral" as const,
     },
   ];
 

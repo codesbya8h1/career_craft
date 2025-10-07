@@ -8,8 +8,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface ApplicationCardProps {
+  id: string;
   company: string;
   position: string;
   location: string;
@@ -24,8 +28,22 @@ const statusConfig = {
   rejected: { label: "Rejected", className: "bg-muted text-muted-foreground border-border" },
 };
 
-export function ApplicationCard({ company, position, location, appliedDate, status }: ApplicationCardProps) {
+export function ApplicationCard({ id, company, position, location, appliedDate, status }: ApplicationCardProps) {
+  const { toast } = useToast();
   const statusInfo = statusConfig[status];
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("DELETE", `/api/applications/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+      toast({
+        title: "Application deleted",
+        description: "The application has been removed.",
+      });
+    },
+  });
 
   return (
     <Card className="hover-elevate transition-all duration-200" data-testid="card-application">
@@ -48,7 +66,13 @@ export function ApplicationCard({ company, position, location, appliedDate, stat
           <DropdownMenuContent align="end">
             <DropdownMenuItem data-testid="menu-view-details">View Details</DropdownMenuItem>
             <DropdownMenuItem data-testid="menu-edit">Edit</DropdownMenuItem>
-            <DropdownMenuItem data-testid="menu-delete" className="text-destructive">Delete</DropdownMenuItem>
+            <DropdownMenuItem 
+              data-testid="menu-delete" 
+              className="text-destructive"
+              onClick={() => deleteMutation.mutate()}
+            >
+              Delete
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </CardHeader>

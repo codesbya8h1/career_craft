@@ -1,37 +1,58 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play, RotateCw, ThumbsUp } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Play, RotateCw, ThumbsUp, Sparkles } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { InterviewQuestion } from "@shared/schema";
 
 export function InterviewPractice() {
-  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
+  const [position, setPosition] = useState("Software Engineer");
+  const [difficulty, setDifficulty] = useState<"Easy" | "Medium" | "Hard">("Easy");
+  const { toast } = useToast();
 
-  //todo: remove mock functionality
-  const questions = [
-    {
-      question: "Tell me about yourself and your professional background.",
-      sampleAnswer: "I'm a software developer with 5 years of experience in building scalable web applications. I specialize in React and Node.js, and have led several successful projects from conception to deployment...",
-      difficulty: "Easy",
-    },
-    {
-      question: "Describe a challenging project you worked on and how you overcame obstacles.",
-      sampleAnswer: "In my last role, we had to migrate a legacy system to a modern architecture while maintaining zero downtime. I coordinated with the team to implement a phased rollout strategy...",
-      difficulty: "Medium",
-    },
-    {
-      question: "Where do you see yourself in five years?",
-      sampleAnswer: "In five years, I see myself taking on more leadership responsibilities, potentially as a senior engineer or team lead, while continuing to grow my technical expertise...",
-      difficulty: "Easy",
-    },
-  ];
+  const { data: questions = [], isLoading } = useQuery<InterviewQuestion[]>({
+    queryKey: ["/api/interview-questions"],
+  });
 
-  const question = questions[currentQuestion];
+  const generateMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", "/api/interview-questions/generate", {
+        position,
+        difficulty,
+        count: 5,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/interview-questions"] });
+      setCurrentQuestionIndex(0);
+      setShowAnswer(false);
+      toast({
+        title: "Questions generated",
+        description: "New interview questions have been created for you.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Generation failed",
+        description: error?.message || "Failed to generate questions. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const currentQuestion = questions[currentQuestionIndex];
 
   const handleNext = () => {
     setShowAnswer(false);
-    setCurrentQuestion((prev) => (prev + 1) % questions.length);
+    setCurrentQuestionIndex((prev) => (prev + 1) % questions.length);
   };
 
   const difficultyColors = {
@@ -40,24 +61,74 @@ export function InterviewPractice() {
     Hard: "bg-destructive/10 text-destructive border-destructive/20",
   };
 
+  if (questions.length === 0 && !isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto">
+        <Card>
+          <CardHeader>
+            <CardTitle>Generate Interview Questions</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="position">Target Position</Label>
+              <Input
+                id="position"
+                value={position}
+                onChange={(e) => setPosition(e.target.value)}
+                placeholder="e.g., Software Engineer, Product Manager"
+                data-testid="input-position"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="difficulty">Difficulty Level</Label>
+              <Select value={difficulty} onValueChange={(value: any) => setDifficulty(value)}>
+                <SelectTrigger data-testid="select-difficulty">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Easy">Easy</SelectItem>
+                  <SelectItem value="Medium">Medium</SelectItem>
+                  <SelectItem value="Hard">Hard</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button 
+              onClick={() => generateMutation.mutate()}
+              disabled={generateMutation.isPending || !position}
+              className="w-full gap-2"
+              data-testid="button-generate-questions"
+            >
+              <Sparkles className="w-4 h-4" />
+              {generateMutation.isPending ? "Generating..." : "Generate Questions with AI"}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return <p className="text-center text-muted-foreground">Loading questions...</p>;
+  }
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-4 flex-wrap">
-            <CardTitle>Practice Question {currentQuestion + 1} of {questions.length}</CardTitle>
-            <Badge variant="outline" className={difficultyColors[question.difficulty as keyof typeof difficultyColors]}>
-              {question.difficulty}
+            <CardTitle>Practice Question {currentQuestionIndex + 1} of {questions.length}</CardTitle>
+            <Badge variant="outline" className={difficultyColors[currentQuestion?.difficulty as keyof typeof difficultyColors]}>
+              {currentQuestion?.difficulty}
             </Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="p-6 rounded-md bg-muted">
-            <p className="text-lg font-medium">{question.question}</p>
+            <p className="text-lg font-medium">{currentQuestion?.question}</p>
           </div>
 
           {!showAnswer ? (
-            <div className="flex gap-3">
+            <div className="flex gap-3 flex-wrap">
               <Button onClick={() => setShowAnswer(true)} className="gap-2" data-testid="button-show-answer">
                 <Play className="w-4 h-4" />
                 Show Sample Answer
@@ -74,7 +145,7 @@ export function InterviewPractice() {
                   <ThumbsUp className="w-4 h-4 text-chart-2" />
                   <span className="text-sm font-medium">Sample Answer</span>
                 </div>
-                <p className="text-sm text-muted-foreground">{question.sampleAnswer}</p>
+                <p className="text-sm text-muted-foreground">{currentQuestion?.sampleAnswer}</p>
               </div>
               <Button variant="outline" onClick={handleNext} className="gap-2" data-testid="button-next-question-after">
                 <RotateCw className="w-4 h-4" />
