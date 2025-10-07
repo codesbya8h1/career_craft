@@ -1,0 +1,77 @@
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Building2, Calendar, MapPin, MoreVertical } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+interface ApplicationCardProps {
+  company: string;
+  position: string;
+  location: string;
+  appliedDate: string;
+  status: "applied" | "interview" | "offer" | "rejected";
+}
+
+const statusConfig = {
+  applied: { label: "Applied", className: "bg-chart-3/10 text-chart-3 border-chart-3/20" },
+  interview: { label: "Interview", className: "bg-chart-4/10 text-chart-4 border-chart-4/20" },
+  offer: { label: "Offer", className: "bg-chart-2/10 text-chart-2 border-chart-2/20" },
+  rejected: { label: "Rejected", className: "bg-muted text-muted-foreground border-border" },
+};
+
+export function ApplicationCard({ company, position, location, appliedDate, status }: ApplicationCardProps) {
+  const statusInfo = statusConfig[status];
+
+  return (
+    <Card className="hover-elevate transition-all duration-200" data-testid="card-application">
+      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-4">
+        <div className="flex items-start gap-3 flex-1 min-w-0">
+          <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
+            <Building2 className="w-6 h-6 text-muted-foreground" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-lg leading-tight mb-1">{position}</h3>
+            <p className="text-sm text-muted-foreground">{company}</p>
+          </div>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="flex-shrink-0" data-testid="button-application-menu">
+              <MoreVertical className="w-4 h-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem data-testid="menu-view-details">View Details</DropdownMenuItem>
+            <DropdownMenuItem data-testid="menu-edit">Edit</DropdownMenuItem>
+            <DropdownMenuItem data-testid="menu-delete" className="text-destructive">Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <MapPin className="w-4 h-4" />
+            <span>{location}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <Calendar className="w-4 h-4" />
+            <span>Applied {appliedDate}</span>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <Badge variant="outline" className={statusInfo.className} data-testid="badge-status">
+            {statusInfo.label}
+          </Badge>
+          <Button variant="outline" size="sm" data-testid="button-view-application">
+            View Application
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
