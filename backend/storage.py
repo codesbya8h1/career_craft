@@ -1,7 +1,7 @@
 from typing import Dict, List, Optional
 from datetime import datetime
 import uuid
-from python_server.models import (
+from backend.models import (
     User, InsertUser,
     Application, InsertApplication, UpdateApplication,
     Resume, InsertResume,
