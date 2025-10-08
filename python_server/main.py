@@ -1,16 +1,20 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from typing import List
 import logging
+import os
+from pathlib import Path
 
-from models import (
+from python_server.models import (
     Application, InsertApplication, UpdateApplication,
     Resume, InsertResume,
     InterviewQuestion, InsertInterviewQuestion,
     GenerateQuestionsRequest, FeedbackRequest, FeedbackResponse
 )
-from storage import storage
-from openai_service import analyze_resume, generate_interview_questions, provide_feedback
+from python_server.storage import storage
+from python_server.openai_service import analyze_resume, generate_interview_questions, provide_feedback
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -26,6 +30,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Get base directory
+BASE_DIR = Path(__file__).resolve().parent.parent
+STATIC_DIR = BASE_DIR / "dist" / "public"
 
 # Application routes
 @app.get("/api/applications", response_model=List[Application])
@@ -169,9 +177,27 @@ async def get_feedback(request: FeedbackRequest):
         logger.error(f"Feedback generation error - details: {e}")
         raise HTTPException(status_code=500, detail="Failed to generate feedback. Please try again.")
 
-@app.get("/")
-async def root():
-    return {"message": "CareerBoost AI API - Python/FastAPI Backend"}
+@app.get("/health")
+async def health():
+    return {"status": "healthy", "message": "CareerBoost AI API - Python/FastAPI Backend"}
+
+# Serve static files and SPA fallback
+if STATIC_DIR.exists():
+    # Mount static files
+    app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
+    
+    # SPA fallback - serve index.html for all non-API routes
+    @app.get("/{full_path:path}")
+    async def serve_spa(full_path: str):
+        # If it's an API route that wasn't matched, return 404
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        
+        # Serve index.html for all other routes (SPA routing)
+        index_file = STATIC_DIR / "index.html"
+        if index_file.exists():
+            return FileResponse(index_file)
+        raise HTTPException(status_code=404, detail="Frontend not built")
 
 if __name__ == "__main__":
     import uvicorn
