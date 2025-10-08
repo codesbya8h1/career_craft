@@ -42,7 +42,7 @@ const features = [
 
 export function FeaturesGrid() {
   return (
-    <section className="py-16 lg:py-24 bg-background">
+    <section id="features" className="py-16 lg:py-24 bg-background">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">

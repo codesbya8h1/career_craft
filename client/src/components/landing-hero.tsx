@@ -1,8 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Sparkles } from "lucide-react";
 import heroImage from "@assets/generated_images/Professional_office_collaboration_hero_055f5f99.png";
+import { useLocation } from "wouter";
 
 export function LandingHero() {
+  const [, setLocation] = useLocation();
+  
   return (
     <section className="relative min-h-[600px] flex items-center overflow-hidden">
       <div className="absolute inset-0 z-0">
@@ -30,11 +33,14 @@ export function LandingHero() {
           </p>
           
           <div className="flex flex-wrap gap-4">
-            <Button size="lg" className="gap-2" data-testid="button-get-started">
+            <Button size="lg" className="gap-2" data-testid="button-get-started" onClick={() => setLocation("/dashboard")}>
               Get Started Free
               <ArrowRight className="w-5 h-5" />
             </Button>
-            <Button size="lg" variant="outline" className="backdrop-blur-sm bg-background/50" data-testid="button-learn-more">
+            <Button size="lg" variant="outline" className="backdrop-blur-sm bg-background/50" data-testid="button-learn-more" onClick={() => {
+              const featuresSection = document.getElementById("features");
+              featuresSection?.scrollIntoView({ behavior: "smooth" });
+            }}>
               Learn More
             </Button>
           </div>

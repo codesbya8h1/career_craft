@@ -1,8 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Briefcase } from "lucide-react";
+import { useLocation } from "wouter";
 
 export function LandingNavbar() {
+  const [, setLocation] = useLocation();
+  
   return (
     <nav className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-sm">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
@@ -28,8 +31,8 @@ export function LandingNavbar() {
           
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Button variant="ghost" data-testid="button-sign-in">Sign In</Button>
-            <Button data-testid="button-sign-up">Sign Up</Button>
+            <Button variant="ghost" data-testid="button-sign-in" onClick={() => setLocation("/dashboard")}>Sign In</Button>
+            <Button data-testid="button-sign-up" onClick={() => setLocation("/dashboard")}>Sign Up</Button>
           </div>
         </div>
       </div>

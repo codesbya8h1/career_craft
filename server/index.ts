@@ -15,11 +15,12 @@ const projectRoot = resolve(__dirname, '..');
 console.log('🚀 Starting CareerBoost AI (Python/FastAPI Backend)');
 console.log('📦 Building frontend...');
 
-// Build frontend first
+// Build frontend first (always in production mode)
 const buildProcess = spawn('npm', ['run', 'build'], {
   cwd: projectRoot,
   stdio: 'inherit',
-  shell: true
+  shell: true,
+  env: { ...process.env, NODE_ENV: 'production' }
 });
 
 buildProcess.on('close', (code) => {
