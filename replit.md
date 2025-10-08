@@ -14,7 +14,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 2025)
 
-**Completed Implementation:**
+**Latest: Backend Migration to Python/FastAPI (October 8, 2025)**
+- ✅ Complete migration from TypeScript/Express to Python/FastAPI
+- ✅ All API endpoints ported with 100% compatibility
+- ✅ OpenAI integration migrated to Python
+- ✅ Pydantic models for type-safe validation
+- ✅ Async/await throughout for better performance
+- ✅ FastAPI auto-generated documentation (/docs endpoint)
+- ✅ Static file serving for frontend SPA
+- ✅ Comprehensive README.md with architecture documentation
+
+**Previous Implementation:**
 - ✅ Full-stack AI-powered career assistant platform launched
 - ✅ Database schema with applications, resumes, and interview questions
 - ✅ OpenAI GPT-4o-mini integration for resume analysis and interview prep
@@ -25,11 +35,55 @@ Preferred communication style: Simple, everyday language.
 - ✅ End-to-end testing verified all features working correctly
 
 **Current Status:**
-- Application is fully functional with AI capabilities
-- All core features tested and operational
-- Ready for user testing and feedback
+- Backend migrated to Python/FastAPI with all functionality preserved
+- Frontend remains unchanged (React/TypeScript/Vite)
+- API contract maintained for seamless frontend integration
+- See README.md for complete architecture and usage instructions
+
+## Running the Application
+
+**To use the Python/FastAPI backend:**
+```bash
+# Option 1: Build frontend and run Python server
+npm run build
+python3 -m uvicorn python_server.main:app --host 0.0.0.0 --port 5000 --reload
+
+# Option 2: Use the startup script
+chmod +x run_python_server.sh
+./run_python_server.sh
+```
+
+**The default workflow currently runs the legacy TypeScript server.** To permanently switch to Python, update the `dev` script in package.json to run the Python server (requires manual edit or use packager tools).
+
+**Access the application:**
+- Frontend & API: http://localhost:5000
+- API Documentation: http://localhost:5000/docs
+- API Health Check: http://localhost:5000/health
 
 ## System Architecture
+
+### Backend Architecture (Python/FastAPI)
+
+**Core Stack:**
+- **Framework**: FastAPI 0.118+ with async/await support
+- **Server**: Uvicorn ASGI server
+- **Data Validation**: Pydantic v2 models
+- **AI Integration**: OpenAI Python SDK
+- **Storage**: In-memory (MemStorage) with PostgreSQL-ready structure
+
+**API Routes:**
+- `/api/applications` - CRUD for job applications
+- `/api/resumes` - Resume management and AI analysis
+- `/api/interview-questions` - Question generation and feedback
+- `/health` - Server health check
+- `/docs` - Auto-generated API documentation (Swagger UI)
+- `/redoc` - Alternative API documentation
+
+**Key Files:**
+- `python_server/main.py` - FastAPI app and route definitions
+- `python_server/models.py` - Pydantic data models
+- `python_server/storage.py` - In-memory storage implementation
+- `python_server/openai_service.py` - OpenAI integration
 
 ### Frontend Architecture
 

@@ -182,9 +182,13 @@ async def health():
     return {"status": "healthy", "message": "CareerBoost AI API - Python/FastAPI Backend"}
 
 # Serve static files and SPA fallback
-if STATIC_DIR.exists():
-    # Mount static files
-    app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
+if STATIC_DIR.exists() and (STATIC_DIR / "index.html").exists():
+    logger.info(f"Serving static files from {STATIC_DIR}")
+    
+    # Mount static assets
+    assets_dir = STATIC_DIR / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
     
     # SPA fallback - serve index.html for all non-API routes
     @app.get("/{full_path:path}")
@@ -193,11 +197,16 @@ if STATIC_DIR.exists():
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not found")
         
+        # Check if it's a static file request
+        static_file = STATIC_DIR / full_path
+        if static_file.is_file():
+            return FileResponse(static_file)
+        
         # Serve index.html for all other routes (SPA routing)
         index_file = STATIC_DIR / "index.html"
-        if index_file.exists():
-            return FileResponse(index_file)
-        raise HTTPException(status_code=404, detail="Frontend not built")
+        return FileResponse(index_file)
+else:
+    logger.warning(f"Static directory not found or incomplete: {STATIC_DIR}")
 
 if __name__ == "__main__":
     import uvicorn
