@@ -14,15 +14,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 2025)
 
-**Latest: Backend Migration to Python/FastAPI (October 8, 2025)**
+**Latest: Backend Cleanup and Restructure (October 8, 2025)**
 - ✅ Complete migration from TypeScript/Express to Python/FastAPI
-- ✅ All API endpoints ported with 100% compatibility
+- ✅ Removed legacy TypeScript server code
+- ✅ Renamed python_server/ to backend/ for cleaner structure
+- ✅ Updated all imports and references
+- ✅ All API endpoints working with 100% compatibility
 - ✅ OpenAI integration migrated to Python
 - ✅ Pydantic models for type-safe validation
 - ✅ Async/await throughout for better performance
 - ✅ FastAPI auto-generated documentation (/docs endpoint)
 - ✅ Static file serving for frontend SPA
-- ✅ Comprehensive README.md with architecture documentation
 
 **Previous Implementation:**
 - ✅ Full-stack AI-powered career assistant platform launched
@@ -35,25 +37,26 @@ Preferred communication style: Simple, everyday language.
 - ✅ End-to-end testing verified all features working correctly
 
 **Current Status:**
-- Backend migrated to Python/FastAPI with all functionality preserved
+- Clean Python/FastAPI backend in backend/ directory
+- Legacy TypeScript server removed
 - Frontend remains unchanged (React/TypeScript/Vite)
 - API contract maintained for seamless frontend integration
 - See README.md for complete architecture and usage instructions
 
 ## Running the Application
 
-**To use the Python/FastAPI backend:**
+**To run the application:**
 ```bash
-# Option 1: Build frontend and run Python server
+# Option 1: Build frontend and run backend
 npm run build
-python3 -m uvicorn python_server.main:app --host 0.0.0.0 --port 5000 --reload
+python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload
 
 # Option 2: Use the startup script
 chmod +x run_python_server.sh
 ./run_python_server.sh
 ```
 
-**The default workflow currently runs the legacy TypeScript server.** To permanently switch to Python, update the `dev` script in package.json to run the Python server (requires manual edit or use packager tools).
+**Note:** The workflow configuration still references the old TypeScript server. You'll need to manually update the "Start application" workflow to run: `npm run build && python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload`
 
 **Access the application:**
 - Frontend & API: http://localhost:5000
@@ -80,10 +83,10 @@ chmod +x run_python_server.sh
 - `/redoc` - Alternative API documentation
 
 **Key Files:**
-- `python_server/main.py` - FastAPI app and route definitions
-- `python_server/models.py` - Pydantic data models
-- `python_server/storage.py` - In-memory storage implementation
-- `python_server/openai_service.py` - OpenAI integration
+- `backend/main.py` - FastAPI app and route definitions
+- `backend/models.py` - Pydantic data models
+- `backend/storage.py` - In-memory storage implementation
+- `backend/openai_service.py` - OpenAI integration
 
 ### Frontend Architecture
 
@@ -110,23 +113,6 @@ chmod +x run_python_server.sh
 - Interview practice module with AI-generated questions
 - Responsive design with mobile-first approach
 
-### Backend Architecture
-
-**Server Framework:**
-- Express.js for HTTP server and API routing
-- TypeScript for type safety across the stack
-- RESTful API design pattern
-
-**API Structure:**
-- `/api/applications` - CRUD operations for job applications
-- `/api/resumes` - Resume management and AI analysis
-- `/api/interview-questions` - Interview question generation and management
-
-**Data Layer:**
-- Drizzle ORM for type-safe database operations
-- PostgreSQL as the primary database (via Neon serverless)
-- Schema-first design with Zod validation
-- In-memory storage fallback for development/testing
 
 **Core Data Models:**
 - Users: Authentication and profile management

@@ -44,7 +44,7 @@ CareerBoost AI is a full-stack web application designed to streamline the job se
 
 ```
 career-boost-ai/
-├── python_server/           # Python FastAPI backend
+├── backend/                 # Python FastAPI backend
 │   ├── main.py             # FastAPI application & routes
 │   ├── models.py           # Pydantic data models
 │   ├── storage.py          # In-memory storage layer
@@ -59,8 +59,7 @@ career-boost-ai/
 │   └── index.html          # HTML template
 ├── dist/                    # Production build output
 │   └── public/             # Static files served by FastAPI
-├── shared/                  # Shared TypeScript types (legacy)
-└── server/                  # Legacy Express backend (deprecated)
+└── shared/                  # Shared TypeScript types (legacy)
 ```
 
 ### API Architecture
@@ -169,7 +168,7 @@ The backend follows a RESTful API design with the following endpoints:
 npm run build
 
 # Start the FastAPI server
-python3 -m uvicorn python_server.main:app --host 0.0.0.0 --port 5000 --reload
+python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload
 ```
 
 **Option 2: Using the startup script**
@@ -190,7 +189,7 @@ The application will be available at:
 npm run build
 
 # Start the FastAPI server (production)
-python3 -m uvicorn python_server.main:app --host 0.0.0.0 --port 5000
+python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000
 ```
 
 ---
@@ -306,8 +305,8 @@ This project has been migrated from a TypeScript/Express backend to Python/FastA
 - Frontend requires zero modifications
 - Existing integrations continue to work
 
-### Legacy Code
-The original TypeScript backend remains in the `server/` directory for reference but is no longer active.
+### Clean Architecture
+The backend has been fully migrated to Python. All TypeScript/Express code has been removed for a cleaner codebase.
 
 ---
 
@@ -419,7 +418,7 @@ export PYTHONPATH="${PYTHONPATH}:/path/to/project"
 # Solution: Kill existing process or use different port
 lsof -ti:5000 | xargs kill -9
 # Or run on different port
-python3 -m uvicorn python_server.main:app --port 5001
+python3 -m uvicorn backend.main:app --port 5001
 ```
 
 **Issue**: OpenAI API errors
