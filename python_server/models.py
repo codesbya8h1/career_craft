@@ -1,0 +1,74 @@
+from pydantic import BaseModel, Field
+from typing import Optional
+from datetime import datetime
+
+# User models
+class User(BaseModel):
+    id: str
+    username: str
+    password: str
+
+class InsertUser(BaseModel):
+    username: str
+    password: str
+
+# Application models
+class Application(BaseModel):
+    id: str
+    company: str
+    position: str
+    location: str
+    status: str
+    appliedDate: datetime
+
+class InsertApplication(BaseModel):
+    company: str
+    position: str
+    location: str
+    status: str = "applied"
+
+class UpdateApplication(BaseModel):
+    company: Optional[str] = None
+    position: Optional[str] = None
+    location: Optional[str] = None
+    status: Optional[str] = None
+
+# Resume models
+class Resume(BaseModel):
+    id: str
+    title: str
+    content: str
+    analysis: Optional[str] = None
+    score: Optional[str] = None
+    createdAt: datetime
+
+class InsertResume(BaseModel):
+    title: str
+    content: str
+
+# Interview Question models
+class InterviewQuestion(BaseModel):
+    id: str
+    question: str
+    sampleAnswer: str
+    difficulty: str
+    category: str
+
+class InsertInterviewQuestion(BaseModel):
+    question: str
+    sampleAnswer: str
+    difficulty: str
+    category: str
+
+# Request/Response models
+class GenerateQuestionsRequest(BaseModel):
+    position: str
+    difficulty: str
+    count: int = 5
+
+class FeedbackRequest(BaseModel):
+    question: str
+    userAnswer: str
+
+class FeedbackResponse(BaseModel):
+    feedback: str

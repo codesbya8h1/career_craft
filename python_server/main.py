@@ -1,0 +1,178 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from typing import List
+import logging
+
+from models import (
+    Application, InsertApplication, UpdateApplication,
+    Resume, InsertResume,
+    InterviewQuestion, InsertInterviewQuestion,
+    GenerateQuestionsRequest, FeedbackRequest, FeedbackResponse
+)
+from storage import storage
+from openai_service import analyze_resume, generate_interview_questions, provide_feedback
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="CareerBoost AI API")
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Application routes
+@app.get("/api/applications", response_model=List[Application])
+async def get_applications():
+    try:
+        return await storage.get_applications()
+    except Exception as e:
+        logger.error(f"Error fetching applications: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch applications")
+
+@app.get("/api/applications/{app_id}", response_model=Application)
+async def get_application(app_id: str):
+    application = await storage.get_application(app_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+    return application
+
+@app.post("/api/applications", response_model=Application, status_code=201)
+async def create_application(application: InsertApplication):
+    try:
+        return await storage.create_application(application)
+    except Exception as e:
+        logger.error(f"Error creating application: {e}")
+        raise HTTPException(status_code=400, detail="Invalid application data")
+
+@app.patch("/api/applications/{app_id}", response_model=Application)
+async def update_application(app_id: str, update_data: UpdateApplication):
+    try:
+        valid_statuses = ["applied", "interview", "offer", "rejected"]
+        if update_data.status and update_data.status not in valid_statuses:
+            raise HTTPException(status_code=400, detail="Invalid status value")
+        
+        application = await storage.update_application(app_id, update_data)
+        if not application:
+            raise HTTPException(status_code=404, detail="Application not found")
+        return application
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating application: {e}")
+        raise HTTPException(status_code=500, detail="Failed to update application")
+
+@app.delete("/api/applications/{app_id}", status_code=204)
+async def delete_application(app_id: str):
+    success = await storage.delete_application(app_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Application not found")
+    return None
+
+# Resume routes
+@app.get("/api/resumes", response_model=List[Resume])
+async def get_resumes():
+    try:
+        return await storage.get_resumes()
+    except Exception as e:
+        logger.error(f"Error fetching resumes: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch resumes")
+
+@app.get("/api/resumes/{resume_id}", response_model=Resume)
+async def get_resume(resume_id: str):
+    resume = await storage.get_resume(resume_id)
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    return resume
+
+@app.post("/api/resumes", response_model=Resume, status_code=201)
+async def create_resume(resume: InsertResume):
+    try:
+        return await storage.create_resume(resume)
+    except Exception as e:
+        logger.error(f"Error creating resume: {e}")
+        raise HTTPException(status_code=400, detail="Invalid resume data")
+
+@app.post("/api/resumes/{resume_id}/analyze", response_model=Resume)
+async def analyze_resume_endpoint(resume_id: str):
+    try:
+        resume = await storage.get_resume(resume_id)
+        if not resume:
+            raise HTTPException(status_code=404, detail="Resume not found")
+
+        result = await analyze_resume(resume.content)
+        updated = await storage.update_resume_analysis(
+            resume_id, 
+            result["analysis"], 
+            str(result["score"])
+        )
+        
+        return updated
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Resume analysis error - details: {e}")
+        raise HTTPException(status_code=500, detail="Failed to analyze resume. Please try again.")
+
+# Interview Question routes
+@app.get("/api/interview-questions", response_model=List[InterviewQuestion])
+async def get_interview_questions():
+    try:
+        return await storage.get_interview_questions()
+    except Exception as e:
+        logger.error(f"Error fetching interview questions: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch interview questions")
+
+@app.post("/api/interview-questions/generate", response_model=List[InterviewQuestion])
+async def generate_questions(request: GenerateQuestionsRequest):
+    try:
+        if not request.position or not request.difficulty:
+            raise HTTPException(status_code=400, detail="Position and difficulty are required")
+
+        questions = await generate_interview_questions(
+            request.position, 
+            request.difficulty, 
+            request.count
+        )
+        
+        # Save generated questions to storage
+        saved_questions = []
+        for q in questions:
+            insert_q = InsertInterviewQuestion(**q)
+            saved = await storage.create_interview_question(insert_q)
+            saved_questions.append(saved)
+        
+        return saved_questions
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Question generation error - details: {e}")
+        raise HTTPException(status_code=500, detail="Failed to generate interview questions. Please try again.")
+
+@app.post("/api/interview-questions/feedback", response_model=FeedbackResponse)
+async def get_feedback(request: FeedbackRequest):
+    try:
+        if not request.question or not request.userAnswer:
+            raise HTTPException(status_code=400, detail="Question and answer are required")
+
+        feedback = await provide_feedback(request.question, request.userAnswer)
+        return FeedbackResponse(feedback=feedback)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Feedback generation error - details: {e}")
+        raise HTTPException(status_code=500, detail="Failed to generate feedback. Please try again.")
+
+@app.get("/")
+async def root():
+    return {"message": "CareerBoost AI API - Python/FastAPI Backend"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=5000)
