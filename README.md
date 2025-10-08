@@ -162,20 +162,26 @@ The backend follows a RESTful API design with the following endpoints:
 
 #### Development Mode
 
-**Option 1: Python FastAPI Backend (Recommended)**
+**Recommended: Use the dev script**
 ```bash
-# Build the frontend
-npm run build
-
-# Start the FastAPI server
-python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload
+./dev.sh
 ```
 
-**Option 2: Using the startup script**
+This script will:
+1. Build the frontend (Vite)
+2. Start the FastAPI backend on port 5000 with auto-reload
+
+**Alternative methods:**
 ```bash
-chmod +x run_python_server.sh
+# Manual startup
+npm run build
+python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload
+
+# Or use the run script
 ./run_python_server.sh
 ```
+
+> **Note**: The default npm run dev workflow still references the old TypeScript server. Please use `./dev.sh` or manually run the commands above.
 
 The application will be available at:
 - **Frontend & API**: http://localhost:5000

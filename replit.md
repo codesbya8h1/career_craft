@@ -47,16 +47,19 @@ Preferred communication style: Simple, everyday language.
 
 **To run the application:**
 ```bash
-# Option 1: Build frontend and run backend
-npm run build
-python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload
+# Recommended: Use the dev script (builds frontend + starts backend)
+./dev.sh
 
-# Option 2: Use the startup script
-chmod +x run_python_server.sh
-./run_python_server.sh
+# Or manually:
+npm run build && python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload
 ```
 
-**Note:** The workflow configuration still references the old TypeScript server. You'll need to manually update the "Start application" workflow to run: `npm run build && python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload`
+**Workflow Update Required:**
+The "Start application" workflow still references the old TypeScript server and will fail. To fix this:
+1. Click on the workflow settings
+2. Update the command to: `npm run build && python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload`
+
+Or simply use `./dev.sh` to start the application directly.
 
 **Access the application:**
 - Frontend & API: http://localhost:5000
