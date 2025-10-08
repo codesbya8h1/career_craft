@@ -1,14 +1,52 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { DashboardStats } from "@/components/dashboard-stats";
 import { ApplicationCard } from "@/components/application-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Plus } from "lucide-react";
 import type { Application } from "@shared/schema";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { toast } = useToast();
+  
   const { data: applications, isLoading } = useQuery<Application[]>({
     queryKey: ["/api/applications"],
+  });
+
+  const [formData, setFormData] = useState({
+    company: "",
+    position: "",
+    location: "",
+    status: "applied",
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", "/api/applications", formData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+      setIsDialogOpen(false);
+      setFormData({ company: "", position: "", location: "", status: "applied" });
+      toast({
+        title: "Application created",
+        description: "Your job application has been added successfully.",
+      });
+    },
   });
 
   const recentApplications = applications?.slice(0, 3) || [];
@@ -20,10 +58,62 @@ export default function Dashboard() {
           <h1 className="text-3xl font-bold">Dashboard</h1>
           <p className="text-muted-foreground mt-1">Track your job search progress</p>
         </div>
-        <Button className="gap-2" data-testid="button-new-application-header">
-          <Plus className="w-4 h-4" />
-          New Application
-        </Button>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="gap-2" data-testid="button-new-application-header">
+              <Plus className="w-4 h-4" />
+              New Application
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New Application</DialogTitle>
+              <DialogDescription>
+                Track a new job application to manage your job search.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 mt-4">
+              <div className="space-y-2">
+                <Label htmlFor="company">Company Name</Label>
+                <Input
+                  id="company"
+                  placeholder="e.g. Google"
+                  value={formData.company}
+                  onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                  data-testid="input-company"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="position">Position</Label>
+                <Input
+                  id="position"
+                  placeholder="e.g. Software Engineer"
+                  value={formData.position}
+                  onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                  data-testid="input-position"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="location">Location</Label>
+                <Input
+                  id="location"
+                  placeholder="e.g. San Francisco, CA"
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  data-testid="input-location"
+                />
+              </div>
+              <Button 
+                onClick={() => createMutation.mutate()} 
+                disabled={createMutation.isPending || !formData.company || !formData.position}
+                className="w-full"
+                data-testid="button-submit-application"
+              >
+                {createMutation.isPending ? "Creating..." : "Create Application"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <DashboardStats applications={applications || []} />
