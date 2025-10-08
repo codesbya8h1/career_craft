@@ -17,7 +17,7 @@ def main():
     
     # Start FastAPI server
     fastapi_process = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "python_server.main:app", 
+        [sys.executable, "-m", "uvicorn", "backend.main:app", 
          "--host", "0.0.0.0", "--port", "5000", "--reload"],
         cwd=project_root,
         env={**os.environ, "PYTHONPATH": str(project_root)}

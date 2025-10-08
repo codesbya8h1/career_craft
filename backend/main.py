@@ -7,14 +7,14 @@ import logging
 import os
 from pathlib import Path
 
-from python_server.models import (
+from backend.models import (
     Application, InsertApplication, UpdateApplication,
     Resume, InsertResume,
     InterviewQuestion, InsertInterviewQuestion,
     GenerateQuestionsRequest, FeedbackRequest, FeedbackResponse
 )
-from python_server.storage import storage
-from python_server.openai_service import analyze_resume, generate_interview_questions, provide_feedback
+from backend.storage import storage
+from backend.openai_service import analyze_resume, generate_interview_questions, provide_feedback
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
