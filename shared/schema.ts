@@ -14,7 +14,8 @@ export const applications = pgTable("applications", {
   company: text("company").notNull(),
   position: text("position").notNull(),
   location: text("location").notNull(),
-  status: text("status").notNull().default("applied"),
+  jobDescription: text("job_description"),
+  status: text("status").notNull().default("Not Yet Applied"),
   appliedDate: timestamp("applied_date").notNull().defaultNow(),
 });
 

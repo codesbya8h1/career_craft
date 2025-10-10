@@ -18,6 +18,7 @@ class Application(BaseModel):
     company: str
     position: str
     location: str
+    jobDescription: Optional[str] = None
     status: str
     appliedDate: datetime
 
@@ -25,12 +26,14 @@ class InsertApplication(BaseModel):
     company: str
     position: str
     location: str
-    status: str = "applied"
+    jobDescription: Optional[str] = None
+    status: str = "Not Yet Applied"
 
 class UpdateApplication(BaseModel):
     company: Optional[str] = None
     position: Optional[str] = None
     location: Optional[str] = None
+    jobDescription: Optional[str] = None
     status: Optional[str] = None
 
 # Resume models
