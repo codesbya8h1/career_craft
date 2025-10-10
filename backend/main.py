@@ -11,10 +11,15 @@ from backend.models import (
     Application, InsertApplication, UpdateApplication,
     Resume, InsertResume,
     InterviewQuestion, InsertInterviewQuestion,
-    GenerateQuestionsRequest, FeedbackRequest, FeedbackResponse
+    GenerateQuestionsRequest, FeedbackRequest, FeedbackResponse,
+    ReviewResumeRequest, ResumeReviewResponse,
+    CoverLetterRequest, CoverLetterResponse
 )
 from backend.storage import storage
-from backend.openai_service import analyze_resume, generate_interview_questions, provide_feedback
+from backend.openai_service import (
+    analyze_resume, generate_interview_questions, provide_feedback,
+    review_resume_for_job, generate_cover_letter
+)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -176,6 +181,63 @@ async def get_feedback(request: FeedbackRequest):
     except Exception as e:
         logger.error(f"Feedback generation error - details: {e}")
         raise HTTPException(status_code=500, detail="Failed to generate feedback. Please try again.")
+
+# Application AI routes
+@app.post("/api/applications/{app_id}/review-resume", response_model=ResumeReviewResponse)
+async def review_resume_for_application(app_id: str, request: ReviewResumeRequest):
+    try:
+        application = await storage.get_application(app_id)
+        if not application:
+            raise HTTPException(status_code=404, detail="Application not found")
+        
+        resume = await storage.get_resume(request.resume_id)
+        if not resume:
+            raise HTTPException(status_code=404, detail="Resume not found")
+        
+        if not application.jobDescription:
+            raise HTTPException(status_code=400, detail="Job description is required for resume review")
+        
+        result = await review_resume_for_job(
+            resume.content,
+            application.jobDescription,
+            application.position,
+            application.company
+        )
+        
+        return ResumeReviewResponse(**result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Resume review error - details: {e}")
+        raise HTTPException(status_code=500, detail="Failed to review resume. Please try again.")
+
+@app.post("/api/applications/{app_id}/generate-cover-letter", response_model=CoverLetterResponse)
+async def generate_cover_letter_for_application(app_id: str, request: CoverLetterRequest):
+    try:
+        application = await storage.get_application(app_id)
+        if not application:
+            raise HTTPException(status_code=404, detail="Application not found")
+        
+        resume = await storage.get_resume(request.resume_id)
+        if not resume:
+            raise HTTPException(status_code=404, detail="Resume not found")
+        
+        if not application.jobDescription:
+            raise HTTPException(status_code=400, detail="Job description is required for cover letter generation")
+        
+        cover_letter = await generate_cover_letter(
+            resume.content,
+            application.jobDescription,
+            application.position,
+            application.company
+        )
+        
+        return CoverLetterResponse(cover_letter=cover_letter)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Cover letter generation error - details: {e}")
+        raise HTTPException(status_code=500, detail="Failed to generate cover letter. Please try again.")
 
 @app.get("/health")
 async def health():

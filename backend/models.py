@@ -75,3 +75,19 @@ class FeedbackRequest(BaseModel):
 
 class FeedbackResponse(BaseModel):
     feedback: str
+
+class ReviewResumeRequest(BaseModel):
+    resume_id: str
+
+class ResumeReviewResponse(BaseModel):
+    match_score: int
+    strengths: list[str]
+    gaps: list[str]
+    recommendations: list[str]
+    summary: str
+
+class CoverLetterRequest(BaseModel):
+    resume_id: str
+
+class CoverLetterResponse(BaseModel):
+    cover_letter: str

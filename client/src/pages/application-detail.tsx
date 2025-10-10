@@ -1,11 +1,18 @@
+import { useState } from "react";
 import { useParams, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Building2, MapPin, Calendar, FileText, Sparkles } from "lucide-react";
-import type { Application } from "@shared/schema";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { ArrowLeft, Building2, MapPin, Calendar, FileText, Sparkles, CheckCircle2, XCircle, Lightbulb } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Application, Resume } from "@shared/schema";
 
 const statusConfig: Record<string, { label: string; className: string }> = {
   "Not Yet Applied": { label: "Not Yet Applied", className: "bg-muted text-muted-foreground border-border" },
@@ -21,6 +28,12 @@ const statusConfig: Record<string, { label: string; className: string }> = {
 export default function ApplicationDetail() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [coverLetterDialogOpen, setCoverLetterDialogOpen] = useState(false);
+  const [selectedResumeId, setSelectedResumeId] = useState("");
+  const [reviewResult, setReviewResult] = useState<any>(null);
+  const [coverLetter, setCoverLetter] = useState("");
 
   const { data: application, isLoading } = useQuery<Application>({
     queryKey: ["/api/applications", id],
@@ -28,6 +41,54 @@ export default function ApplicationDetail() {
       const response = await fetch(`/api/applications/${id}`);
       if (!response.ok) throw new Error("Failed to fetch application");
       return response.json();
+    },
+  });
+
+  const { data: resumes = [] } = useQuery<Resume[]>({
+    queryKey: ["/api/resumes"],
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: async (resumeId: string) => {
+      return await apiRequest("POST", `/api/applications/${id}/review-resume`, {
+        resume_id: resumeId,
+      });
+    },
+    onSuccess: (data) => {
+      setReviewResult(data);
+      toast({
+        title: "Resume reviewed",
+        description: "AI analysis complete!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to review resume. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const coverLetterMutation = useMutation({
+    mutationFn: async (resumeId: string) => {
+      return await apiRequest("POST", `/api/applications/${id}/generate-cover-letter`, {
+        resume_id: resumeId,
+      });
+    },
+    onSuccess: (data) => {
+      setCoverLetter(data.cover_letter);
+      toast({
+        title: "Cover letter generated",
+        description: "Your personalized cover letter is ready!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to generate cover letter. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -159,6 +220,18 @@ export default function ApplicationDetail() {
               <Button 
                 className="w-full gap-2" 
                 variant="default"
+                onClick={() => {
+                  if (!application?.jobDescription) {
+                    toast({
+                      title: "Job description required",
+                      description: "Please add a job description to review your resume.",
+                      variant: "destructive",
+                    });
+                    return;
+                  }
+                  setReviewDialogOpen(true);
+                  setReviewResult(null);
+                }}
                 data-testid="button-review-resume"
               >
                 <Sparkles className="w-4 h-4" />
@@ -167,6 +240,18 @@ export default function ApplicationDetail() {
               <Button 
                 className="w-full gap-2" 
                 variant="outline"
+                onClick={() => {
+                  if (!application?.jobDescription) {
+                    toast({
+                      title: "Job description required",
+                      description: "Please add a job description to generate a cover letter.",
+                      variant: "destructive",
+                    });
+                    return;
+                  }
+                  setCoverLetterDialogOpen(true);
+                  setCoverLetter("");
+                }}
                 data-testid="button-generate-cover-letter"
               >
                 <FileText className="w-4 h-4" />
@@ -209,6 +294,217 @@ export default function ApplicationDetail() {
           </Card>
         </div>
       </div>
+
+      {/* Resume Review Dialog */}
+      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>AI Resume Review</DialogTitle>
+            <DialogDescription>
+              Analyze how well your resume matches this job posting
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {!reviewResult ? (
+              <>
+                <div className="space-y-2">
+                  <Label>Select Resume</Label>
+                  <Select value={selectedResumeId} onValueChange={setSelectedResumeId}>
+                    <SelectTrigger data-testid="select-resume-review">
+                      <SelectValue placeholder="Choose a resume to review" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {resumes.map((resume) => (
+                        <SelectItem key={resume.id} value={resume.id}>
+                          {resume.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {resumes.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No resumes found. Please create a resume first.
+                  </p>
+                )}
+                <Button
+                  onClick={() => reviewMutation.mutate(selectedResumeId)}
+                  disabled={!selectedResumeId || reviewMutation.isPending}
+                  className="w-full"
+                  data-testid="button-start-review"
+                >
+                  {reviewMutation.isPending ? "Analyzing..." : "Start AI Review"}
+                </Button>
+              </>
+            ) : (
+              <div className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      Match Score: {reviewResult.match_score}%
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm">{reviewResult.summary}</p>
+                  </CardContent>
+                </Card>
+
+                {reviewResult.strengths?.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <CheckCircle2 className="w-5 h-5 text-chart-2" />
+                        Strengths
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <ul className="space-y-2">
+                        {reviewResult.strengths.map((strength: string, i: number) => (
+                          <li key={i} className="text-sm flex items-start gap-2">
+                            <span className="text-chart-2 mt-1">✓</span>
+                            <span>{strength}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {reviewResult.gaps?.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <XCircle className="w-5 h-5 text-muted-foreground" />
+                        Gaps & Missing Skills
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <ul className="space-y-2">
+                        {reviewResult.gaps.map((gap: string, i: number) => (
+                          <li key={i} className="text-sm flex items-start gap-2">
+                            <span className="text-muted-foreground mt-1">•</span>
+                            <span>{gap}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {reviewResult.recommendations?.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <Lightbulb className="w-5 h-5 text-chart-4" />
+                        Recommendations
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <ul className="space-y-2">
+                        {reviewResult.recommendations.map((rec: string, i: number) => (
+                          <li key={i} className="text-sm flex items-start gap-2">
+                            <span className="text-chart-4 mt-1">💡</span>
+                            <span>{rec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                )}
+
+                <Button
+                  onClick={() => setReviewResult(null)}
+                  variant="outline"
+                  className="w-full"
+                >
+                  Review Another Resume
+                </Button>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cover Letter Dialog */}
+      <Dialog open={coverLetterDialogOpen} onOpenChange={setCoverLetterDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>AI Cover Letter Generator</DialogTitle>
+            <DialogDescription>
+              Create a personalized cover letter tailored to this job
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {!coverLetter ? (
+              <>
+                <div className="space-y-2">
+                  <Label>Select Resume</Label>
+                  <Select value={selectedResumeId} onValueChange={setSelectedResumeId}>
+                    <SelectTrigger data-testid="select-resume-cover-letter">
+                      <SelectValue placeholder="Choose a resume as the basis" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {resumes.map((resume) => (
+                        <SelectItem key={resume.id} value={resume.id}>
+                          {resume.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {resumes.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No resumes found. Please create a resume first.
+                  </p>
+                )}
+                <Button
+                  onClick={() => coverLetterMutation.mutate(selectedResumeId)}
+                  disabled={!selectedResumeId || coverLetterMutation.isPending}
+                  className="w-full"
+                  data-testid="button-generate-cover-letter-submit"
+                >
+                  {coverLetterMutation.isPending ? "Generating..." : "Generate Cover Letter"}
+                </Button>
+              </>
+            ) : (
+              <div className="space-y-4">
+                <Card>
+                  <CardContent className="pt-6">
+                    <Textarea
+                      value={coverLetter}
+                      onChange={(e) => setCoverLetter(e.target.value)}
+                      className="min-h-[400px] font-serif"
+                      data-testid="textarea-cover-letter"
+                    />
+                  </CardContent>
+                </Card>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => {
+                      navigator.clipboard.writeText(coverLetter);
+                      toast({
+                        title: "Copied!",
+                        description: "Cover letter copied to clipboard.",
+                      });
+                    }}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    Copy to Clipboard
+                  </Button>
+                  <Button
+                    onClick={() => setCoverLetter("")}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    Generate New
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

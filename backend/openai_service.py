@@ -89,3 +89,65 @@ Keep the feedback encouraging and actionable."""
     )
 
     return response.choices[0].message.content or "Unable to provide feedback."
+
+async def review_resume_for_job(resume_text: str, job_description: str, position: str, company: str) -> Dict[str, Any]:
+    """Review a resume against a specific job description."""
+    prompt = f"""You are an expert career coach. Analyze how well the following resume matches the job description for a {position} role at {company}.
+
+Resume:
+{resume_text}
+
+Job Description:
+{job_description}
+
+Provide a detailed analysis in the following JSON format:
+{{
+  "match_score": <number 0-100>,
+  "strengths": ["<strength 1>", "<strength 2>", ...],
+  "gaps": ["<gap 1>", "<gap 2>", ...],
+  "recommendations": ["<recommendation 1>", "<recommendation 2>", ...],
+  "summary": "<overall assessment>"
+}}"""
+
+    response = client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.7,
+        response_format={"type": "json_object"}
+    )
+
+    result = json.loads(response.choices[0].message.content or "{}")
+    return {
+        "match_score": result.get("match_score", 0),
+        "strengths": result.get("strengths", []),
+        "gaps": result.get("gaps", []),
+        "recommendations": result.get("recommendations", []),
+        "summary": result.get("summary", "Unable to analyze.")
+    }
+
+async def generate_cover_letter(resume_text: str, job_description: str, position: str, company: str) -> str:
+    """Generate a tailored cover letter for a job application."""
+    prompt = f"""You are an expert cover letter writer. Create a professional, compelling cover letter for a {position} position at {company}.
+
+Resume:
+{resume_text}
+
+Job Description:
+{job_description}
+
+Requirements:
+- Write in a professional but warm tone
+- Highlight relevant skills and experiences from the resume that match the job requirements
+- Show enthusiasm for the role and company
+- Keep it concise (3-4 paragraphs)
+- Include proper greeting and closing
+
+Return ONLY the cover letter text, no additional formatting or JSON."""
+
+    response = client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.8
+    )
+
+    return response.choices[0].message.content or "Unable to generate cover letter."
