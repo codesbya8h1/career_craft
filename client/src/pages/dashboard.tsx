@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus } from "lucide-react";
 import type { Application } from "@shared/schema";
 import {
@@ -31,7 +33,8 @@ export default function Dashboard() {
     company: "",
     position: "",
     location: "",
-    status: "applied",
+    jobDescription: "",
+    status: "Not Yet Applied",
   });
 
   const createMutation = useMutation({
@@ -41,7 +44,7 @@ export default function Dashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
       setIsDialogOpen(false);
-      setFormData({ company: "", position: "", location: "", status: "applied" });
+      setFormData({ company: "", position: "", location: "", jobDescription: "", status: "Not Yet Applied" });
       toast({
         title: "Application created",
         description: "Your job application has been added successfully.",
@@ -102,6 +105,34 @@ export default function Dashboard() {
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                   data-testid="input-location"
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="jobDescription">Job Description From Job Post</Label>
+                <Textarea
+                  id="jobDescription"
+                  placeholder="Paste the job description here..."
+                  value={formData.jobDescription}
+                  onChange={(e) => setFormData({ ...formData, jobDescription: e.target.value })}
+                  className="min-h-[120px]"
+                  data-testid="input-job-description"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="status">Job Status</Label>
+                <Select
+                  value={formData.status}
+                  onValueChange={(value) => setFormData({ ...formData, status: value })}
+                >
+                  <SelectTrigger id="status" data-testid="select-status">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Not Yet Applied">Not Yet Applied</SelectItem>
+                    <SelectItem value="Applied">Applied</SelectItem>
+                    <SelectItem value="Interviewing">Interviewing</SelectItem>
+                    <SelectItem value="Offer">Offer</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <Button 
                 onClick={() => createMutation.mutate()} 
