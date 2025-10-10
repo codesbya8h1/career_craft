@@ -11,6 +11,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
 import Applications from "@/pages/applications";
+import ApplicationDetail from "@/pages/application-detail";
 import Resumes from "@/pages/resumes";
 import InterviewPrep from "@/pages/interview-prep";
 
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/" component={Landing} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/applications" component={Applications} />
+      <Route path="/applications/:id" component={ApplicationDetail} />
       <Route path="/resumes" component={Resumes} />
       <Route path="/interview-prep" component={InterviewPrep} />
       <Route component={NotFound} />
