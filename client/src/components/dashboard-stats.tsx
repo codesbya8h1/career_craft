@@ -7,9 +7,16 @@ interface DashboardStatsProps {
 }
 
 export function DashboardStats({ applications }: DashboardStatsProps) {
-  const activeCount = applications.filter(a => a.status === "applied" || a.status === "interview").length;
-  const interviewCount = applications.filter(a => a.status === "interview").length;
-  const offerCount = applications.filter(a => a.status === "offer").length;
+  const activeCount = applications.filter(a => 
+    a.status === "Applied" || a.status === "Interviewing" || 
+    a.status === "applied" || a.status === "interview"
+  ).length;
+  const interviewCount = applications.filter(a => 
+    a.status === "Interviewing" || a.status === "interview"
+  ).length;
+  const offerCount = applications.filter(a => 
+    a.status === "Offer" || a.status === "offer"
+  ).length;
   
   const stats = [
     {

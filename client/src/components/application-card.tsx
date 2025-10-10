@@ -18,19 +18,25 @@ interface ApplicationCardProps {
   position: string;
   location: string;
   appliedDate: string;
-  status: "applied" | "interview" | "offer" | "rejected";
+  status: string;
 }
 
-const statusConfig = {
-  applied: { label: "Applied", className: "bg-chart-3/10 text-chart-3 border-chart-3/20" },
-  interview: { label: "Interview", className: "bg-chart-4/10 text-chart-4 border-chart-4/20" },
-  offer: { label: "Offer", className: "bg-chart-2/10 text-chart-2 border-chart-2/20" },
-  rejected: { label: "Rejected", className: "bg-muted text-muted-foreground border-border" },
+const statusConfig: Record<string, { label: string; className: string }> = {
+  // New status values
+  "Not Yet Applied": { label: "Not Yet Applied", className: "bg-muted text-muted-foreground border-border" },
+  "Applied": { label: "Applied", className: "bg-chart-3/10 text-chart-3 border-chart-3/20" },
+  "Interviewing": { label: "Interviewing", className: "bg-chart-4/10 text-chart-4 border-chart-4/20" },
+  "Offer": { label: "Offer", className: "bg-chart-2/10 text-chart-2 border-chart-2/20" },
+  // Legacy status values for backward compatibility
+  "applied": { label: "Applied", className: "bg-chart-3/10 text-chart-3 border-chart-3/20" },
+  "interview": { label: "Interviewing", className: "bg-chart-4/10 text-chart-4 border-chart-4/20" },
+  "offer": { label: "Offer", className: "bg-chart-2/10 text-chart-2 border-chart-2/20" },
+  "rejected": { label: "Rejected", className: "bg-muted text-muted-foreground border-border" },
 };
 
 export function ApplicationCard({ id, company, position, location, appliedDate, status }: ApplicationCardProps) {
   const { toast } = useToast();
-  const statusInfo = statusConfig[status];
+  const statusInfo = statusConfig[status] || { label: status, className: "bg-muted text-muted-foreground border-border" };
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
