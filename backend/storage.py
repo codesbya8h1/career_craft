@@ -51,6 +51,7 @@ class MemStorage:
             company=insert_app.company,
             position=insert_app.position,
             location=insert_app.location,
+            jobDescription=insert_app.jobDescription,
             status=insert_app.status,
             appliedDate=datetime.now()
         )
