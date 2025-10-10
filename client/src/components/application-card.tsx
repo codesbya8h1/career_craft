@@ -11,6 +11,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 
 interface ApplicationCardProps {
   id: string;
@@ -36,6 +37,7 @@ const statusConfig: Record<string, { label: string; className: string }> = {
 
 export function ApplicationCard({ id, company, position, location, appliedDate, status }: ApplicationCardProps) {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const statusInfo = statusConfig[status] || { label: status, className: "bg-muted text-muted-foreground border-border" };
 
   const deleteMutation = useMutation({
@@ -97,7 +99,12 @@ export function ApplicationCard({ id, company, position, location, appliedDate, 
           <Badge variant="outline" className={statusInfo.className} data-testid="badge-status">
             {statusInfo.label}
           </Badge>
-          <Button variant="outline" size="sm" data-testid="button-view-application">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setLocation(`/applications/${id}`)}
+            data-testid="button-view-application"
+          >
             View Application
           </Button>
         </div>
