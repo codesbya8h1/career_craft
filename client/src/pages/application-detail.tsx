@@ -32,8 +32,20 @@ export default function ApplicationDetail() {
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [coverLetterDialogOpen, setCoverLetterDialogOpen] = useState(false);
   const [selectedResumeId, setSelectedResumeId] = useState("");
-  const [reviewResult, setReviewResult] = useState<any>(null);
+  const [reviewResult, setReviewResult] = useState<ResumeReviewResponse | null>(null);
   const [coverLetter, setCoverLetter] = useState("");
+
+  type ResumeReviewResponse = {
+    match_score: number;
+    strengths: string[];
+    gaps: string[];
+    recommendations: string[];
+    summary: string;
+  };
+
+  type CoverLetterResponse = {
+    cover_letter: string;
+  };
 
   const { data: application, isLoading } = useQuery<Application>({
     queryKey: ["/api/applications", id],
@@ -48,11 +60,12 @@ export default function ApplicationDetail() {
     queryKey: ["/api/resumes"],
   });
 
-  const reviewMutation = useMutation({
+  const reviewMutation = useMutation<ResumeReviewResponse, Error, string>({
     mutationFn: async (resumeId: string) => {
-      return await apiRequest("POST", `/api/applications/${id}/review-resume`, {
+      const response = await apiRequest("POST", `/api/applications/${id}/review-resume`, {
         resume_id: resumeId,
       });
+      return await response.json() as ResumeReviewResponse;
     },
     onSuccess: (data) => {
       setReviewResult(data);
@@ -70,11 +83,12 @@ export default function ApplicationDetail() {
     },
   });
 
-  const coverLetterMutation = useMutation({
+  const coverLetterMutation = useMutation<CoverLetterResponse, Error, string>({
     mutationFn: async (resumeId: string) => {
-      return await apiRequest("POST", `/api/applications/${id}/generate-cover-letter`, {
+      const response = await apiRequest("POST", `/api/applications/${id}/generate-cover-letter`, {
         resume_id: resumeId,
       });
+      return await response.json() as CoverLetterResponse;
     },
     onSuccess: (data) => {
       setCoverLetter(data.cover_letter);
@@ -296,7 +310,16 @@ export default function ApplicationDetail() {
       </div>
 
       {/* Resume Review Dialog */}
-      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+      <Dialog 
+        open={reviewDialogOpen} 
+        onOpenChange={(open) => {
+          setReviewDialogOpen(open);
+          if (!open) {
+            setSelectedResumeId("");
+            setReviewResult(null);
+          }
+        }}
+      >
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>AI Resume Review</DialogTitle>
@@ -426,7 +449,16 @@ export default function ApplicationDetail() {
       </Dialog>
 
       {/* Cover Letter Dialog */}
-      <Dialog open={coverLetterDialogOpen} onOpenChange={setCoverLetterDialogOpen}>
+      <Dialog 
+        open={coverLetterDialogOpen} 
+        onOpenChange={(open) => {
+          setCoverLetterDialogOpen(open);
+          if (!open) {
+            setSelectedResumeId("");
+            setCoverLetter("");
+          }
+        }}
+      >
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>AI Cover Letter Generator</DialogTitle>
