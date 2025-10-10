@@ -8,7 +8,17 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL environment variable is not set")
 
-engine = create_engine(DATABASE_URL)
+# Configure engine with proper connection pooling for serverless PostgreSQL
+# Use pool_pre_ping to verify connections before using them
+# This prevents SSL connection errors with serverless databases
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,  # Verify connections before using
+    pool_recycle=300,    # Recycle connections after 5 minutes
+    pool_size=5,         # Maintain 5 connections
+    max_overflow=10      # Allow up to 10 overflow connections
+)
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
