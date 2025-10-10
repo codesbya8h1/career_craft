@@ -27,6 +27,11 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="CareerBoost AI API")
 
+# Initialize database tables on startup
+from backend.database import init_db
+init_db()
+logger.info("Database tables initialized")
+
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
