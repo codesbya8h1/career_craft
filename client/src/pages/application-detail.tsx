@@ -9,8 +9,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Building2, MapPin, Calendar, FileText, Sparkles, CheckCircle2, XCircle, Lightbulb } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { ArrowLeft, Building2, MapPin, Calendar, FileText, Sparkles, CheckCircle2, XCircle, Lightbulb, Upload, Type, List } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Application, Resume } from "@shared/schema";
 
@@ -34,6 +36,10 @@ export default function ApplicationDetail() {
   const [selectedResumeId, setSelectedResumeId] = useState("");
   const [reviewResult, setReviewResult] = useState<ResumeReviewResponse | null>(null);
   const [coverLetter, setCoverLetter] = useState("");
+  const [resumeInputMethod, setResumeInputMethod] = useState<"existing" | "upload" | "paste">("existing");
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [pasteTitle, setPasteTitle] = useState("");
+  const [pasteContent, setPasteContent] = useState("");
 
   type ResumeReviewResponse = {
     match_score: number;
@@ -105,6 +111,82 @@ export default function ApplicationDetail() {
       });
     },
   });
+
+  const uploadResumeMutation = useMutation<Resume, Error, File>({
+    mutationFn: async (file: File) => {
+      // Get upload URL
+      const urlResponse = await apiRequest("POST", "/api/resumes/upload-url");
+      const { upload_url } = await urlResponse.json();
+
+      // Upload file to object storage
+      await fetch(upload_url, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": file.type || "application/octet-stream",
+        },
+      });
+
+      // Create resume record
+      const createResponse = await apiRequest("POST", "/api/resumes/from-upload", {
+        title: file.name.replace(/\.[^/.]+$/, ""),
+        upload_url,
+      });
+      return await createResponse.json();
+    },
+    onSuccess: (resume) => {
+      setSelectedResumeId(resume.id);
+      queryClient.invalidateQueries({ queryKey: ["/api/resumes"] });
+      toast({
+        title: "Resume uploaded",
+        description: "Resume uploaded successfully!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to upload resume. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const pasteResumeMutation = useMutation<Resume, Error, { title: string; content: string }>({
+    mutationFn: async ({ title, content }) => {
+      const response = await apiRequest("POST", "/api/resumes/from-text", {
+        title,
+        content,
+      });
+      return await response.json();
+    },
+    onSuccess: (resume) => {
+      setSelectedResumeId(resume.id);
+      queryClient.invalidateQueries({ queryKey: ["/api/resumes"] });
+      toast({
+        title: "Resume created",
+        description: "Resume created successfully!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create resume. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleStartReview = async () => {
+    if (resumeInputMethod === "existing" && selectedResumeId) {
+      reviewMutation.mutate(selectedResumeId);
+    } else if (resumeInputMethod === "upload" && uploadFile) {
+      const resume = await uploadResumeMutation.mutateAsync(uploadFile);
+      reviewMutation.mutate(resume.id);
+    } else if (resumeInputMethod === "paste" && pasteTitle && pasteContent) {
+      const resume = await pasteResumeMutation.mutateAsync({ title: pasteTitle, content: pasteContent });
+      reviewMutation.mutate(resume.id);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -317,6 +399,10 @@ export default function ApplicationDetail() {
           if (!open) {
             setSelectedResumeId("");
             setReviewResult(null);
+            setUploadFile(null);
+            setPasteTitle("");
+            setPasteContent("");
+            setResumeInputMethod("existing");
           }
         }}
       >
@@ -330,33 +416,104 @@ export default function ApplicationDetail() {
           <div className="space-y-4">
             {!reviewResult ? (
               <>
-                <div className="space-y-2">
-                  <Label>Select Resume</Label>
-                  <Select value={selectedResumeId} onValueChange={setSelectedResumeId}>
-                    <SelectTrigger data-testid="select-resume-review">
-                      <SelectValue placeholder="Choose a resume to review" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {resumes.map((resume) => (
-                        <SelectItem key={resume.id} value={resume.id}>
-                          {resume.title}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {resumes.length === 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    No resumes found. Please create a resume first.
-                  </p>
-                )}
+                <Tabs value={resumeInputMethod} onValueChange={(v) => setResumeInputMethod(v as "existing" | "upload" | "paste")}>
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="existing" data-testid="tab-existing">
+                      <List className="w-4 h-4 mr-2" />
+                      Select Existing
+                    </TabsTrigger>
+                    <TabsTrigger value="upload" data-testid="tab-upload">
+                      <Upload className="w-4 h-4 mr-2" />
+                      Upload File
+                    </TabsTrigger>
+                    <TabsTrigger value="paste" data-testid="tab-paste">
+                      <Type className="w-4 h-4 mr-2" />
+                      Paste Content
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="existing" className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Select Resume</Label>
+                      <Select value={selectedResumeId} onValueChange={setSelectedResumeId}>
+                        <SelectTrigger data-testid="select-resume-review">
+                          <SelectValue placeholder="Choose a resume to review" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {resumes.map((resume) => (
+                            <SelectItem key={resume.id} value={resume.id}>
+                              {resume.title}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {resumes.length === 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        No resumes found. Upload or paste a resume to get started.
+                      </p>
+                    )}
+                  </TabsContent>
+
+                  <TabsContent value="upload" className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="resume-file">Upload Resume File</Label>
+                      <Input
+                        id="resume-file"
+                        type="file"
+                        accept=".pdf,.doc,.docx,.txt"
+                        onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                        data-testid="input-upload-file"
+                      />
+                      {uploadFile && (
+                        <p className="text-sm text-muted-foreground">
+                          Selected: {uploadFile.name}
+                        </p>
+                      )}
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="paste" className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="paste-title">Resume Title</Label>
+                      <Input
+                        id="paste-title"
+                        placeholder="e.g., Software Engineer Resume 2024"
+                        value={pasteTitle}
+                        onChange={(e) => setPasteTitle(e.target.value)}
+                        data-testid="input-paste-title"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="paste-content">Resume Content</Label>
+                      <Textarea
+                        id="paste-content"
+                        placeholder="Paste your resume content here..."
+                        value={pasteContent}
+                        onChange={(e) => setPasteContent(e.target.value)}
+                        className="min-h-[200px]"
+                        data-testid="textarea-paste-content"
+                      />
+                    </div>
+                  </TabsContent>
+                </Tabs>
+
                 <Button
-                  onClick={() => reviewMutation.mutate(selectedResumeId)}
-                  disabled={!selectedResumeId || reviewMutation.isPending}
+                  onClick={handleStartReview}
+                  disabled={
+                    reviewMutation.isPending ||
+                    uploadResumeMutation.isPending ||
+                    pasteResumeMutation.isPending ||
+                    (resumeInputMethod === "existing" && !selectedResumeId) ||
+                    (resumeInputMethod === "upload" && !uploadFile) ||
+                    (resumeInputMethod === "paste" && (!pasteTitle || !pasteContent))
+                  }
                   className="w-full"
                   data-testid="button-start-review"
                 >
-                  {reviewMutation.isPending ? "Analyzing..." : "Start AI Review"}
+                  {(reviewMutation.isPending || uploadResumeMutation.isPending || pasteResumeMutation.isPending)
+                    ? "Processing..."
+                    : "Start AI Review"}
                 </Button>
               </>
             ) : (
