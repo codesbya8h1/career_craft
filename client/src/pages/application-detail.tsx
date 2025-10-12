@@ -593,13 +593,13 @@ export default function ApplicationDetail() {
                           <div key={i} className="space-y-2 border-l-2 border-chart-4 pl-4">
                             <div className="space-y-1">
                               <p className="text-xs font-medium text-muted-foreground">BEFORE:</p>
-                              <p className="text-sm bg-destructive/10 p-2 rounded border border-destructive/20 text-destructive-foreground line-through">
+                              <p className="text-sm bg-destructive/10 p-2 rounded border border-destructive/20 line-through decoration-destructive decoration-2">
                                 {rec.before}
                               </p>
                             </div>
                             <div className="space-y-1">
                               <p className="text-xs font-medium text-muted-foreground">AFTER:</p>
-                              <p className="text-sm bg-chart-2/10 p-2 rounded border border-chart-2/20">
+                              <p className="text-sm bg-chart-2/10 p-2 rounded border border-chart-2/20 font-semibold">
                                 {rec.after}
                               </p>
                             </div>
