@@ -57,7 +57,8 @@ class CreateResumeFromText(BaseModel):
 
 class CreateResumeFromUpload(BaseModel):
     title: str
-    upload_url: str
+    filename: str
+    username: str = "demo_user"  # Default username for now
 
 # Interview Question models
 class InterviewQuestion(BaseModel):
@@ -89,11 +90,16 @@ class FeedbackResponse(BaseModel):
 class ReviewResumeRequest(BaseModel):
     resume_id: str
 
+class RecommendationItem(BaseModel):
+    before: str
+    after: str
+    reason: str
+
 class ResumeReviewResponse(BaseModel):
     match_score: int
     strengths: list[str]
     gaps: list[str]
-    recommendations: list[str]
+    recommendations: list[RecommendationItem]
     summary: str
 
 class CoverLetterRequest(BaseModel):

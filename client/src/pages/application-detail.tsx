@@ -41,11 +41,17 @@ export default function ApplicationDetail() {
   const [pasteTitle, setPasteTitle] = useState("");
   const [pasteContent, setPasteContent] = useState("");
 
+  type RecommendationItem = {
+    before: string;
+    after: string;
+    reason: string;
+  };
+
   type ResumeReviewResponse = {
     match_score: number;
     strengths: string[];
     gaps: string[];
-    recommendations: string[];
+    recommendations: RecommendationItem[];
     summary: string;
   };
 
@@ -114,38 +120,31 @@ export default function ApplicationDetail() {
 
   const uploadResumeMutation = useMutation<Resume, Error, File>({
     mutationFn: async (file: File) => {
-      // Get upload URL
-      const urlResponse = await apiRequest("POST", "/api/resumes/upload-url");
-      const { upload_url } = await urlResponse.json();
-
-      // Upload file to object storage
-      await fetch(upload_url, {
-        method: "PUT",
-        body: file,
-        headers: {
-          "Content-Type": file.type || "application/octet-stream",
-        },
-      });
-
-      // Create resume record
-      const createResponse = await apiRequest("POST", "/api/resumes/from-upload", {
-        title: file.name.replace(/\.[^/.]+$/, ""),
-        upload_url,
+      // Create FormData for multipart upload
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("title", file.name.replace(/\.[^/.]+$/, ""));
+      formData.append("username", "demo_user"); // TODO: Get from auth context
+      
+      // Upload directly to backend
+      const response = await fetch("/api/resumes/from-upload", {
+        method: "POST",
+        body: formData,
       });
       
-      if (!createResponse.ok) {
-        const errorData = await createResponse.json();
+      if (!response.ok) {
+        const errorData = await response.json();
         throw new Error(errorData.detail || "Failed to upload resume");
       }
       
-      return await createResponse.json();
+      return await response.json();
     },
     onSuccess: (resume) => {
       setSelectedResumeId(resume.id);
       queryClient.invalidateQueries({ queryKey: ["/api/resumes"] });
       toast({
         title: "Resume uploaded",
-        description: "Resume uploaded successfully!",
+        description: "Resume uploaded successfully to cloud storage!",
       });
     },
     onError: (error: Error) => {
@@ -463,11 +462,11 @@ export default function ApplicationDetail() {
 
                   <TabsContent value="upload" className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="resume-file">Upload Resume File (text files only)</Label>
+                      <Label htmlFor="resume-file">Upload Resume File</Label>
                       <Input
                         id="resume-file"
                         type="file"
-                        accept=".txt"
+                        accept=".pdf,.docx,.doc,.txt"
                         onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                         data-testid="input-upload-file"
                       />
@@ -477,7 +476,7 @@ export default function ApplicationDetail() {
                         </p>
                       )}
                       <p className="text-xs text-muted-foreground">
-                        Note: Only plain text (.txt) files are supported. For PDF or Word documents, please copy the text and use the "Paste Content" tab instead.
+                        Supported formats: PDF, Word (.docx), and plain text (.txt). Files will be uploaded to secure cloud storage.
                       </p>
                     </div>
                   </TabsContent>
@@ -585,18 +584,31 @@ export default function ApplicationDetail() {
                     <CardHeader>
                       <CardTitle className="text-lg flex items-center gap-2">
                         <Lightbulb className="w-5 h-5 text-chart-4" />
-                        Recommendations
+                        Specific Improvements
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <ul className="space-y-2">
-                        {reviewResult.recommendations.map((rec: string, i: number) => (
-                          <li key={i} className="text-sm flex items-start gap-2">
-                            <span className="text-chart-4 mt-1">💡</span>
-                            <span>{rec}</span>
-                          </li>
+                      <div className="space-y-4">
+                        {reviewResult.recommendations.map((rec: RecommendationItem, i: number) => (
+                          <div key={i} className="space-y-2 border-l-2 border-chart-4 pl-4">
+                            <div className="space-y-1">
+                              <p className="text-xs font-medium text-muted-foreground">BEFORE:</p>
+                              <p className="text-sm bg-destructive/10 p-2 rounded border border-destructive/20 text-destructive-foreground line-through">
+                                {rec.before}
+                              </p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-xs font-medium text-muted-foreground">AFTER:</p>
+                              <p className="text-sm bg-chart-2/10 p-2 rounded border border-chart-2/20">
+                                {rec.after}
+                              </p>
+                            </div>
+                            <p className="text-xs text-muted-foreground italic">
+                              💡 {rec.reason}
+                            </p>
+                          </div>
                         ))}
-                      </ul>
+                      </div>
                     </CardContent>
                   </Card>
                 )}

@@ -91,7 +91,7 @@ Keep the feedback encouraging and actionable."""
     return response.choices[0].message.content or "Unable to provide feedback."
 
 async def review_resume_for_job(resume_text: str, job_description: str, position: str, company: str) -> Dict[str, Any]:
-    """Review a resume against a specific job description."""
+    """Review a resume against a specific job description with specific before/after suggestions."""
     prompt = f"""You are an expert career coach. Analyze how well the following resume matches the job description for a {position} role at {company}.
 
 Resume:
@@ -100,14 +100,26 @@ Resume:
 Job Description:
 {job_description}
 
-Provide a detailed analysis in the following JSON format:
+Provide a detailed analysis with SPECIFIC, ACTIONABLE before/after change suggestions. For each recommendation, show:
+- BEFORE: The current text or section that needs improvement (quote directly from the resume)
+- AFTER: The specific improved text they should use instead
+
+Provide your analysis in the following JSON format:
 {{
   "match_score": <number 0-100>,
   "strengths": ["<strength 1>", "<strength 2>", ...],
   "gaps": ["<gap 1>", "<gap 2>", ...],
-  "recommendations": ["<recommendation 1>", "<recommendation 2>", ...],
+  "recommendations": [
+    {{
+      "before": "<exact text from resume that needs improvement>",
+      "after": "<specific improved text to replace it with>",
+      "reason": "<why this change will improve the resume>"
+    }}
+  ],
   "summary": "<overall assessment>"
-}}"""
+}}
+
+Make the recommendations as specific as possible with actual text changes, not generic advice."""
 
     response = client.chat.completions.create(
         model="gpt-4o-mini",

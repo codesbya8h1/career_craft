@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -20,7 +20,12 @@ from backend.openai_service import (
     analyze_resume, generate_interview_questions, provide_feedback,
     review_resume_for_job, generate_cover_letter
 )
-from backend.object_storage import object_storage
+from backend.gcp_storage import GCPStorageService
+from backend.file_parser import FileParserService
+
+# Initialize GCP storage
+gcp_storage = GCPStorageService()
+file_parser = FileParserService()
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -139,15 +144,6 @@ async def analyze_resume_endpoint(resume_id: str):
         logger.error(f"Resume analysis error - details: {e}")
         raise HTTPException(status_code=500, detail="Failed to analyze resume. Please try again.")
 
-@app.post("/api/resumes/upload-url")
-async def get_resume_upload_url():
-    try:
-        upload_url = object_storage.get_upload_url()
-        return {"upload_url": upload_url}
-    except Exception as e:
-        logger.error(f"Error getting upload URL: {e}")
-        raise HTTPException(status_code=500, detail="Failed to get upload URL")
-
 @app.post("/api/resumes/from-text", response_model=Resume, status_code=201)
 async def create_resume_from_text(data: CreateResumeFromText):
     try:
@@ -162,19 +158,38 @@ async def create_resume_from_text(data: CreateResumeFromText):
         raise HTTPException(status_code=400, detail="Failed to create resume")
 
 @app.post("/api/resumes/from-upload", response_model=Resume, status_code=201)
-async def create_resume_from_upload(data: CreateResumeFromUpload):
+async def create_resume_from_upload(
+    file: UploadFile = File(...),
+    title: str = Form(None),
+    username: str = Form("demo_user")
+):
     try:
-        # Download the file content from object storage
-        file_content = object_storage.download_file_content(data.upload_url)
+        # Read file content
+        file_content = await file.read()
+        filename = file.filename or "resume.txt"
         
-        # Normalize the upload URL to a file path
-        file_path = object_storage.normalize_object_path(data.upload_url)
+        # Use filename as title if not provided
+        if not title:
+            title = filename.rsplit('.', 1)[0]
         
-        # Create resume with actual file content
+        # Parse file content based on file type
+        extracted_text = file_parser.parse_file(file_content, filename)
+        
+        # Upload to GCP storage with username-based folder
+        gcs_path = gcp_storage.upload_file(
+            file_content=file_content,
+            username=username,
+            filename=filename,
+            content_type=file.content_type or "application/octet-stream"
+        )
+        
+        logger.info(f"Resume uploaded to GCS: {gcs_path}")
+        
+        # Create resume with extracted text and GCS path
         resume = InsertResume(
-            title=data.title,
-            content=file_content,
-            filePath=file_path
+            title=title,
+            content=extracted_text,
+            filePath=gcs_path
         )
         return await storage.create_resume(resume)
     except ValueError as e:
@@ -184,7 +199,7 @@ async def create_resume_from_upload(data: CreateResumeFromUpload):
     except Exception as e:
         # System errors
         logger.error(f"Error creating resume from upload: {e}")
-        raise HTTPException(status_code=500, detail="Failed to process uploaded file")
+        raise HTTPException(status_code=500, detail=f"Failed to process uploaded file: {str(e)}")
 
 # Interview Question routes
 @app.get("/api/interview-questions", response_model=List[InterviewQuestion])
