@@ -177,9 +177,14 @@ async def create_resume_from_upload(data: CreateResumeFromUpload):
             filePath=file_path
         )
         return await storage.create_resume(resume)
+    except ValueError as e:
+        # User-facing validation errors
+        logger.warning(f"Resume upload validation error: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        # System errors
         logger.error(f"Error creating resume from upload: {e}")
-        raise HTTPException(status_code=400, detail="Failed to create resume from upload")
+        raise HTTPException(status_code=500, detail="Failed to process uploaded file")
 
 # Interview Question routes
 @app.get("/api/interview-questions", response_model=List[InterviewQuestion])

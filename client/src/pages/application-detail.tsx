@@ -132,6 +132,12 @@ export default function ApplicationDetail() {
         title: file.name.replace(/\.[^/.]+$/, ""),
         upload_url,
       });
+      
+      if (!createResponse.ok) {
+        const errorData = await createResponse.json();
+        throw new Error(errorData.detail || "Failed to upload resume");
+      }
+      
       return await createResponse.json();
     },
     onSuccess: (resume) => {
@@ -142,10 +148,10 @@ export default function ApplicationDetail() {
         description: "Resume uploaded successfully!",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
-        title: "Error",
-        description: "Failed to upload resume. Please try again.",
+        title: "Upload failed",
+        description: error.message || "Failed to upload resume. Please try again.",
         variant: "destructive",
       });
     },
@@ -457,11 +463,11 @@ export default function ApplicationDetail() {
 
                   <TabsContent value="upload" className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="resume-file">Upload Resume File</Label>
+                      <Label htmlFor="resume-file">Upload Resume File (text files only)</Label>
                       <Input
                         id="resume-file"
                         type="file"
-                        accept=".pdf,.doc,.docx,.txt"
+                        accept=".txt"
                         onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                         data-testid="input-upload-file"
                       />
@@ -470,6 +476,9 @@ export default function ApplicationDetail() {
                           Selected: {uploadFile.name}
                         </p>
                       )}
+                      <p className="text-xs text-muted-foreground">
+                        Note: Only plain text (.txt) files are supported. For PDF or Word documents, please copy the text and use the "Paste Content" tab instead.
+                      </p>
                     </div>
                   </TabsContent>
 

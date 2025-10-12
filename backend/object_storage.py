@@ -83,9 +83,21 @@ class ObjectStorageService:
             if not file_response.ok:
                 raise Exception(f"Failed to download file: {file_response.status_code}")
             
-            # Return content as text (works for .txt files)
-            # For other formats, you'd need specialized parsers
-            return file_response.text
+            # Try to decode as text, check for binary content
+            content = file_response.content
+            
+            # Check if content contains NULL bytes (binary data)
+            if b'\x00' in content:
+                raise ValueError("Binary files (PDF, DOCX, etc.) are not supported. Please use plain text files (.txt) or paste your resume content directly.")
+            
+            # Decode as UTF-8 text
+            try:
+                return content.decode('utf-8')
+            except UnicodeDecodeError:
+                raise ValueError("File must be a plain text file. Please use .txt format or paste your resume content directly.")
+        except ValueError as e:
+            # Re-raise validation errors as-is
+            raise e
         except Exception as e:
             raise Exception(f"Error downloading file: {str(e)}")
     
