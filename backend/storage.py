@@ -282,6 +282,7 @@ class DatabaseStorage:
                     id=resume.id,
                     title=resume.title,
                     content=resume.content,
+                    filePath=resume.filePath,
                     analysis=resume.analysis,
                     score=resume.score,
                     createdAt=resume.createdAt
@@ -300,6 +301,7 @@ class DatabaseStorage:
                 id=resume_db.id,
                 title=resume_db.title,
                 content=resume_db.content,
+                filePath=resume_db.filePath,
                 analysis=resume_db.analysis,
                 score=resume_db.score,
                 createdAt=resume_db.createdAt
@@ -315,6 +317,7 @@ class DatabaseStorage:
                 id=resume_id,
                 title=insert_resume.title,
                 content=insert_resume.content,
+                filePath=insert_resume.filePath,
                 analysis=None,
                 score=None,
                 createdAt=datetime.now()
@@ -326,6 +329,7 @@ class DatabaseStorage:
                 id=resume_db.id,
                 title=resume_db.title,
                 content=resume_db.content,
+                filePath=resume_db.filePath,
                 analysis=resume_db.analysis,
                 score=resume_db.score,
                 createdAt=resume_db.createdAt
@@ -348,6 +352,7 @@ class DatabaseStorage:
                 id=resume_db.id,
                 title=resume_db.title,
                 content=resume_db.content,
+                filePath=resume_db.filePath,
                 analysis=resume_db.analysis,
                 score=resume_db.score,
                 createdAt=resume_db.createdAt

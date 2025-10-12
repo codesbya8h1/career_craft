@@ -41,6 +41,7 @@ class Resume(BaseModel):
     id: str
     title: str
     content: str
+    filePath: Optional[str] = None
     analysis: Optional[str] = None
     score: Optional[str] = None
     createdAt: datetime
@@ -48,6 +49,15 @@ class Resume(BaseModel):
 class InsertResume(BaseModel):
     title: str
     content: str
+    filePath: Optional[str] = None
+
+class CreateResumeFromText(BaseModel):
+    title: str
+    content: str
+
+class CreateResumeFromUpload(BaseModel):
+    title: str
+    upload_url: str
 
 # Interview Question models
 class InterviewQuestion(BaseModel):

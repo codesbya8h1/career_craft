@@ -46,6 +46,7 @@ class ResumeDB(Base):
     id = Column(String, primary_key=True)
     title = Column(String, nullable=False)
     content = Column(Text, nullable=False)
+    filePath = Column(String, nullable=True)
     analysis = Column(Text, nullable=True)
     score = Column(String, nullable=True)
     createdAt = Column(DateTime, nullable=False, default=datetime.now)

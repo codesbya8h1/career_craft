@@ -9,7 +9,7 @@ from pathlib import Path
 
 from backend.models import (
     Application, InsertApplication, UpdateApplication,
-    Resume, InsertResume,
+    Resume, InsertResume, CreateResumeFromText, CreateResumeFromUpload,
     InterviewQuestion, InsertInterviewQuestion,
     GenerateQuestionsRequest, FeedbackRequest, FeedbackResponse,
     ReviewResumeRequest, ResumeReviewResponse,
@@ -20,6 +20,7 @@ from backend.openai_service import (
     analyze_resume, generate_interview_questions, provide_feedback,
     review_resume_for_job, generate_cover_letter
 )
+from backend.object_storage import object_storage
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -137,6 +138,46 @@ async def analyze_resume_endpoint(resume_id: str):
     except Exception as e:
         logger.error(f"Resume analysis error - details: {e}")
         raise HTTPException(status_code=500, detail="Failed to analyze resume. Please try again.")
+
+@app.post("/api/resumes/upload-url")
+async def get_resume_upload_url():
+    try:
+        upload_url = object_storage.get_upload_url()
+        return {"upload_url": upload_url}
+    except Exception as e:
+        logger.error(f"Error getting upload URL: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get upload URL")
+
+@app.post("/api/resumes/from-text", response_model=Resume, status_code=201)
+async def create_resume_from_text(data: CreateResumeFromText):
+    try:
+        resume = InsertResume(
+            title=data.title,
+            content=data.content,
+            filePath=None
+        )
+        return await storage.create_resume(resume)
+    except Exception as e:
+        logger.error(f"Error creating resume from text: {e}")
+        raise HTTPException(status_code=400, detail="Failed to create resume")
+
+@app.post("/api/resumes/from-upload", response_model=Resume, status_code=201)
+async def create_resume_from_upload(data: CreateResumeFromUpload):
+    try:
+        # Normalize the upload URL to a file path
+        file_path = object_storage.normalize_object_path(data.upload_url)
+        
+        # For now, use the title as content since we don't parse the file
+        # In production, you'd parse the uploaded file to extract text
+        resume = InsertResume(
+            title=data.title,
+            content=f"Resume uploaded from file: {data.title}",
+            filePath=file_path
+        )
+        return await storage.create_resume(resume)
+    except Exception as e:
+        logger.error(f"Error creating resume from upload: {e}")
+        raise HTTPException(status_code=400, detail="Failed to create resume from upload")
 
 # Interview Question routes
 @app.get("/api/interview-questions", response_model=List[InterviewQuestion])
