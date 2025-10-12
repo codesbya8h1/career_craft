@@ -164,14 +164,16 @@ async def create_resume_from_text(data: CreateResumeFromText):
 @app.post("/api/resumes/from-upload", response_model=Resume, status_code=201)
 async def create_resume_from_upload(data: CreateResumeFromUpload):
     try:
+        # Download the file content from object storage
+        file_content = object_storage.download_file_content(data.upload_url)
+        
         # Normalize the upload URL to a file path
         file_path = object_storage.normalize_object_path(data.upload_url)
         
-        # For now, use the title as content since we don't parse the file
-        # In production, you'd parse the uploaded file to extract text
+        # Create resume with actual file content
         resume = InsertResume(
             title=data.title,
-            content=f"Resume uploaded from file: {data.title}",
+            content=file_content,
             filePath=file_path
         )
         return await storage.create_resume(resume)

@@ -45,6 +45,50 @@ class ObjectStorageService:
         data = response.json()
         return data["signed_url"]
     
+    def download_file_content(self, upload_url: str) -> str:
+        """Download file content from object storage"""
+        try:
+            # Get the upload URL and extract the bucket/object path
+            from urllib.parse import urlparse, parse_qs
+            parsed = urlparse(upload_url)
+            
+            # Extract bucket and object from the GCS URL path
+            # Format: /bucket_name/object_path?...
+            path_parts = parsed.path.lstrip('/').split('/', 1)
+            if len(path_parts) < 2:
+                raise ValueError(f"Invalid upload URL: {upload_url}")
+            
+            bucket_name = path_parts[0]
+            object_name = path_parts[1]
+            
+            # Get a signed download URL from sidecar
+            response = requests.post(
+                f"{REPLIT_SIDECAR_ENDPOINT}/object-storage/signed-object-url",
+                json={
+                    "bucket_name": bucket_name,
+                    "object_name": object_name,
+                    "method": "GET",
+                    "expires_at": self._get_expiry_time(300)  # 5 minutes
+                },
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if not response.ok:
+                raise Exception(f"Failed to get download URL: {response.status_code}")
+            
+            download_url = response.json()["signed_url"]
+            
+            # Download the file content
+            file_response = requests.get(download_url)
+            if not file_response.ok:
+                raise Exception(f"Failed to download file: {file_response.status_code}")
+            
+            # Return content as text (works for .txt files)
+            # For other formats, you'd need specialized parsers
+            return file_response.text
+        except Exception as e:
+            raise Exception(f"Error downloading file: {str(e)}")
+    
     def normalize_object_path(self, upload_url: str) -> str:
         """Convert upload URL to normalized object path"""
         if not upload_url.startswith("https://storage.googleapis.com/"):
