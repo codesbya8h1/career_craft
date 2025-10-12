@@ -26,11 +26,23 @@ class GCPStorageService:
         )
         self.bucket = self.client.bucket(self.bucket_name)
     
+    def sanitize_filename(self, filename: str) -> str:
+        """Sanitize filename for safe cloud storage"""
+        import re
+        # Replace spaces and special characters with underscores
+        safe_name = re.sub(r'[^a-zA-Z0-9._-]', '_', filename)
+        # Remove multiple consecutive underscores
+        safe_name = re.sub(r'_+', '_', safe_name)
+        # Ensure it's lowercase for consistency
+        return safe_name.lower()
+    
     def get_user_folder_path(self, username: str, filename: str) -> str:
         """Generate GCS object path with username-based folder structure"""
+        # Sanitize filename
+        safe_filename = self.sanitize_filename(filename)
         # Format: users/{username}/resumes/{timestamp}_{filename}
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        return f"users/{username}/resumes/{timestamp}_{filename}"
+        return f"users/{username}/resumes/{timestamp}_{safe_filename}"
     
     def upload_file(self, file_content: bytes, username: str, filename: str, content_type: str = "application/octet-stream") -> str:
         """

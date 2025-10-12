@@ -168,12 +168,26 @@ async def create_resume_from_upload(
         file_content = await file.read()
         filename = file.filename or "resume.txt"
         
+        # Validate file size (10MB max)
+        MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+        if len(file_content) > MAX_FILE_SIZE:
+            raise HTTPException(status_code=400, detail="File size exceeds 10MB limit")
+        
+        # Validate file type by extension
+        extension = filename.lower().split('.')[-1]
+        if extension not in ['pdf', 'docx', 'doc', 'txt']:
+            raise HTTPException(status_code=400, detail=f"Unsupported file type: .{extension}. Please upload PDF, DOCX, or TXT files")
+        
         # Use filename as title if not provided
         if not title:
             title = filename.rsplit('.', 1)[0]
         
         # Parse file content based on file type
         extracted_text = file_parser.parse_file(file_content, filename)
+        
+        # Validate extracted content
+        if not extracted_text or len(extracted_text.strip()) < 10:
+            raise HTTPException(status_code=400, detail="Could not extract sufficient text from file. Please ensure the file contains readable text")
         
         # Upload to GCP storage with username-based folder
         gcs_path = gcp_storage.upload_file(
@@ -196,6 +210,9 @@ async def create_resume_from_upload(
         # User-facing validation errors
         logger.warning(f"Resume upload validation error: {e}")
         raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        # Re-raise HTTP exceptions as-is
+        raise
     except Exception as e:
         # System errors
         logger.error(f"Error creating resume from upload: {e}")

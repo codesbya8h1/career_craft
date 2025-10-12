@@ -23,6 +23,7 @@ export const resumes = pgTable("resumes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   content: text("content").notNull(),
+  filePath: text("filePath"),
   analysis: text("analysis"),
   score: text("score"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

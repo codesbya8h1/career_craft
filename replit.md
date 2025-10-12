@@ -14,27 +14,34 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 2025)
 
-**Latest: Three Resume Input Methods with Cloud Storage (October 12, 2025)**
-- ✅ Enhanced AI Resume Review dialog with three input methods via tabs:
-  1. **Select Existing** - Choose from previously saved resumes in dropdown
-  2. **Upload File** - Upload resume file to cloud storage (Replit object storage/GCS)
-  3. **Paste Content** - Directly paste resume text with custom title
-- ✅ Full object storage integration for file uploads:
-  - Python ObjectStorageService for signed URL generation and file download
-  - Uploaded files stored in cloud (Google Cloud Storage via Replit)
-  - Backend downloads and extracts actual file content for AI analysis
-  - Database stores both cloud file path and extracted text content
+**Latest: GCP Storage Integration with Enhanced AI Review (October 12, 2025)**
+- ✅ Direct Google Cloud Storage integration for file uploads:
+  - Native google-cloud-storage SDK replacing Replit object storage
+  - Username-based folder structure: `users/{username}/resumes/{timestamp}_{filename}`
+  - Secure credential management via environment variables
+  - Sanitized filenames for safe cloud storage
+- ✅ Multi-format resume parsing (PDF, DOCX, TXT):
+  - PyMuPDF for PDF text extraction
+  - python-docx for Word document parsing
+  - UTF-8/latin-1 fallback for text files
+  - NUL byte and control character sanitization for database compatibility
+- ✅ Enhanced AI review with specific before/after suggestions:
+  - AI provides exact text quotes from resume (BEFORE)
+  - Specific improved text to replace it with (AFTER)
+  - Clear reasoning for each change
+  - Visual UI showing crossed-out old text and highlighted new text
+- ✅ Resume management improvements:
+  - Resumes page now displays "My Resumes" list with all saved resumes
+  - File upload badge for cloud-stored resumes
+  - Creation date and score display
+  - Support for .pdf, .docx, .doc, .txt formats
+- ✅ Robust validation and error handling:
+  - 10MB file size limit
+  - File type validation by extension
+  - Extracted content validation (minimum 10 characters)
+  - User-friendly error messages for all failure scenarios
 - ✅ Database schema updates:
-  - Added `filePath` column to resumes table for cloud storage paths
-  - Installed `requests` library for Python HTTP operations
-- ✅ Critical bug fixes:
-  - Fixed upload endpoint to download actual file content (not placeholder)
-  - AI analysis now operates on real uploaded resume text
-  - Proper error handling and validation throughout
-- ✅ End-to-end testing verified all three input methods work correctly
-  - Upload method: 65% match score for senior engineer resume
-  - Paste method: 10% match score for junior developer (correct differentiation)
-  - Database verification confirmed actual content storage
+  - Added `filePath` column to resumes table for GCS paths (format: users/demo_user/resumes/20251012_123456_resume.pdf)
 
 **Application Detail Page with AI Features (October 10, 2025)**
 - ✅ Created comprehensive application detail page at `/applications/:id`

@@ -79,6 +79,13 @@ class FileParserService:
             raise Exception(f"Error parsing text file: {str(e)}")
     
     @staticmethod
+    def sanitize_text(text: str) -> str:
+        """Remove NUL bytes and other problematic control characters from text"""
+        # Remove NUL bytes and other control characters except newlines, tabs, and carriage returns
+        sanitized = ''.join(char for char in text if char == '\n' or char == '\t' or char == '\r' or ord(char) >= 32)
+        return sanitized.strip()
+    
+    @staticmethod
     def parse_file(file_content: bytes, filename: str) -> str:
         """
         Parse file and extract text based on file extension
@@ -88,10 +95,13 @@ class FileParserService:
         extension = filename.lower().split('.')[-1]
         
         if extension == 'pdf':
-            return FileParserService.extract_text_from_pdf(file_content)
+            raw_text = FileParserService.extract_text_from_pdf(file_content)
         elif extension in ['docx', 'doc']:
-            return FileParserService.extract_text_from_docx(file_content)
+            raw_text = FileParserService.extract_text_from_docx(file_content)
         elif extension == 'txt':
-            return FileParserService.extract_text_from_txt(file_content)
+            raw_text = FileParserService.extract_text_from_txt(file_content)
         else:
             raise ValueError(f"Unsupported file type: .{extension}. Please upload PDF, DOCX, or TXT files.")
+        
+        # Sanitize the extracted text to remove NUL bytes and control characters
+        return FileParserService.sanitize_text(raw_text)
