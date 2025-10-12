@@ -14,7 +14,29 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 2025)
 
-**Latest: Application Detail Page with AI Features (October 10, 2025)**
+**Latest: Three Resume Input Methods with Cloud Storage (October 12, 2025)**
+- ✅ Enhanced AI Resume Review dialog with three input methods via tabs:
+  1. **Select Existing** - Choose from previously saved resumes in dropdown
+  2. **Upload File** - Upload resume file to cloud storage (Replit object storage/GCS)
+  3. **Paste Content** - Directly paste resume text with custom title
+- ✅ Full object storage integration for file uploads:
+  - Python ObjectStorageService for signed URL generation and file download
+  - Uploaded files stored in cloud (Google Cloud Storage via Replit)
+  - Backend downloads and extracts actual file content for AI analysis
+  - Database stores both cloud file path and extracted text content
+- ✅ Database schema updates:
+  - Added `filePath` column to resumes table for cloud storage paths
+  - Installed `requests` library for Python HTTP operations
+- ✅ Critical bug fixes:
+  - Fixed upload endpoint to download actual file content (not placeholder)
+  - AI analysis now operates on real uploaded resume text
+  - Proper error handling and validation throughout
+- ✅ End-to-end testing verified all three input methods work correctly
+  - Upload method: 65% match score for senior engineer resume
+  - Paste method: 10% match score for junior developer (correct differentiation)
+  - Database verification confirmed actual content storage
+
+**Application Detail Page with AI Features (October 10, 2025)**
 - ✅ Created comprehensive application detail page at `/applications/:id`
 - ✅ Displays all application information (company, position, location, date, job description, status)
 - ✅ AI-powered resume review feature that analyzes resume match against job description
