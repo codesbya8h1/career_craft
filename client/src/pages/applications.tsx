@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { ApplicationCard } from "@/components/application-card";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,30 @@ export default function Applications() {
 
   const [notesContent, setNotesContent] = useState("");
 
+  // Update notes content when dialog opens with fresh data
+  useEffect(() => {
+    if (notesDialogOpen && selectedAppId) {
+      const app = applications.find(a => a.id === selectedAppId);
+      setNotesContent(app?.notes || "");
+    }
+  }, [notesDialogOpen, selectedAppId, applications]);
+
+  // Update edit form data when dialog opens with fresh data
+  useEffect(() => {
+    if (editDialogOpen && selectedAppId) {
+      const app = applications.find(a => a.id === selectedAppId);
+      if (app) {
+        setEditFormData({
+          company: app.company,
+          position: app.position,
+          location: app.location,
+          jobDescription: app.jobDescription || "",
+          status: app.status,
+        });
+      }
+    }
+  }, [editDialogOpen, selectedAppId, applications]);
+
   const createMutation = useMutation({
     mutationFn: async () => {
       return await apiRequest("POST", "/api/applications", formData);
@@ -69,8 +93,8 @@ export default function Applications() {
     mutationFn: async (data: typeof editFormData) => {
       return await apiRequest("PATCH", `/api/applications/${selectedAppId}`, data);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/applications"] });
       setEditDialogOpen(false);
       toast({
         title: "Application updated",
@@ -90,8 +114,8 @@ export default function Applications() {
     mutationFn: async (notes: string) => {
       return await apiRequest("PATCH", `/api/applications/${selectedAppId}`, { notes });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/applications"] });
       setNotesDialogOpen(false);
       toast({
         title: "Notes saved",
@@ -219,10 +243,10 @@ export default function Applications() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Applications</SelectItem>
-            <SelectItem value="applied">Applied</SelectItem>
-            <SelectItem value="interview">Interview</SelectItem>
-            <SelectItem value="offer">Offer</SelectItem>
-            <SelectItem value="rejected">Rejected</SelectItem>
+            <SelectItem value="Applied">Applied</SelectItem>
+            <SelectItem value="Interviewing">Interviewing</SelectItem>
+            <SelectItem value="Offer">Offer</SelectItem>
+            <SelectItem value="Rejected">Rejected</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -247,18 +271,10 @@ export default function Applications() {
                 notes={app.notes ?? undefined}
                 onEdit={() => {
                   setSelectedAppId(app.id);
-                  setEditFormData({
-                    company: app.company,
-                    position: app.position,
-                    location: app.location,
-                    jobDescription: app.jobDescription || "",
-                    status: app.status,
-                  });
                   setEditDialogOpen(true);
                 }}
                 onAddNotes={() => {
                   setSelectedAppId(app.id);
-                  setNotesContent(app.notes || "");
                   setNotesDialogOpen(true);
                 }}
               />
@@ -312,10 +328,10 @@ export default function Applications() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Not Yet Applied">Not Yet Applied</SelectItem>
-                  <SelectItem value="applied">Applied</SelectItem>
-                  <SelectItem value="interview">Interviewing</SelectItem>
-                  <SelectItem value="offer">Offer</SelectItem>
-                  <SelectItem value="rejected">Rejected</SelectItem>
+                  <SelectItem value="Applied">Applied</SelectItem>
+                  <SelectItem value="Interviewing">Interviewing</SelectItem>
+                  <SelectItem value="Offer">Offer</SelectItem>
+                  <SelectItem value="Rejected">Rejected</SelectItem>
                 </SelectContent>
               </Select>
             </div>

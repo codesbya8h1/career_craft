@@ -39,6 +39,7 @@ class ApplicationDB(Base):
     jobDescription = Column(Text, nullable=True)
     status = Column(String, nullable=False)
     appliedDate = Column(DateTime, nullable=False, default=datetime.now)
+    notes = Column(Text, nullable=True)
 
 class ResumeDB(Base):
     __tablename__ = "resumes"

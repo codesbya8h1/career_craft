@@ -202,7 +202,8 @@ class DatabaseStorage:
                 location=app_db.location,
                 jobDescription=app_db.jobDescription,
                 status=app_db.status,
-                appliedDate=app_db.appliedDate
+                appliedDate=app_db.appliedDate,
+                notes=app_db.notes
             )
         finally:
             db.close()
@@ -230,7 +231,8 @@ class DatabaseStorage:
                 location=app_db.location,
                 jobDescription=app_db.jobDescription,
                 status=app_db.status,
-                appliedDate=app_db.appliedDate
+                appliedDate=app_db.appliedDate,
+                notes=app_db.notes
             )
         finally:
             db.close()
@@ -255,7 +257,8 @@ class DatabaseStorage:
                 location=app_db.location,
                 jobDescription=app_db.jobDescription,
                 status=app_db.status,
-                appliedDate=app_db.appliedDate
+                appliedDate=app_db.appliedDate,
+                notes=app_db.notes
             )
         finally:
             db.close()

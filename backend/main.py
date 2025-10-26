@@ -78,9 +78,13 @@ async def create_application(application: InsertApplication):
 @app.patch("/api/applications/{app_id}", response_model=Application)
 async def update_application(app_id: str, update_data: UpdateApplication):
     try:
-        valid_statuses = ["applied", "interview", "offer", "rejected"]
+        # Accept both capitalized and lowercase for backward compatibility
+        valid_statuses = [
+            "Not Yet Applied", "Applied", "Interviewing", "Offer", "Rejected",
+            "applied", "interview", "offer", "rejected"  # Legacy values
+        ]
         if update_data.status and update_data.status not in valid_statuses:
-            raise HTTPException(status_code=400, detail="Invalid status value")
+            raise HTTPException(status_code=400, detail=f"Invalid status value: {update_data.status}")
         
         application = await storage.update_application(app_id, update_data)
         if not application:

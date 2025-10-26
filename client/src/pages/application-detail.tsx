@@ -196,9 +196,9 @@ export default function ApplicationDetail() {
     mutationFn: async (data: typeof editFormData) => {
       return await apiRequest("PATCH", `/api/applications/${id}`, data);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/applications", id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/applications", id] });
+      await queryClient.refetchQueries({ queryKey: ["/api/applications"] });
       setEditDialogOpen(false);
       toast({
         title: "Application updated",
@@ -218,9 +218,9 @@ export default function ApplicationDetail() {
     mutationFn: async (notes: string) => {
       return await apiRequest("PATCH", `/api/applications/${id}`, { notes });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/applications", id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/applications", id] });
+      await queryClient.refetchQueries({ queryKey: ["/api/applications"] });
       setNotesDialogOpen(false);
       toast({
         title: "Notes saved",

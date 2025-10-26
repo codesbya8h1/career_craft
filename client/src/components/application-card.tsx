@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +53,7 @@ const statusConfig: Record<string, { label: string; className: string }> = {
 export function ApplicationCard({ id, company, position, location, appliedDate, status, jobDescription, notes, onEdit, onAddNotes }: ApplicationCardProps) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const statusInfo = statusConfig[status] || { label: status, className: "bg-muted text-muted-foreground border-border" };
 
   const deleteMutation = useMutation({
@@ -50,6 +62,7 @@ export function ApplicationCard({ id, company, position, location, appliedDate, 
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+      setDeleteDialogOpen(false);
       toast({
         title: "Application deleted",
         description: "The application has been removed.",
@@ -97,7 +110,7 @@ export function ApplicationCard({ id, company, position, location, appliedDate, 
             <DropdownMenuItem 
               data-testid="menu-delete" 
               className="text-destructive"
-              onClick={() => deleteMutation.mutate()}
+              onClick={() => setDeleteDialogOpen(true)}
             >
               Delete
             </DropdownMenuItem>
@@ -129,6 +142,28 @@ export function ApplicationCard({ id, company, position, location, appliedDate, 
           </Button>
         </div>
       </CardContent>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Application</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this application for <strong>{position}</strong> at <strong>{company}</strong>? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete-card">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteMutation.mutate()}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-delete-card"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
