@@ -40,6 +40,17 @@ export default function ApplicationDetail() {
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [pasteTitle, setPasteTitle] = useState("");
   const [pasteContent, setPasteContent] = useState("");
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [notesDialogOpen, setNotesDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    company: "",
+    position: "",
+    location: "",
+    jobDescription: "",
+    status: "Not Yet Applied",
+  });
+  const [notesContent, setNotesContent] = useState("");
 
   type RecommendationItem = {
     before: string;
@@ -176,6 +187,72 @@ export default function ApplicationDetail() {
       toast({
         title: "Error",
         description: "Failed to create resume. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: typeof editFormData) => {
+      return await apiRequest("PATCH", `/api/applications/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/applications", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+      setEditDialogOpen(false);
+      toast({
+        title: "Application updated",
+        description: "Your changes have been saved successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update application. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateNotesMutation = useMutation({
+    mutationFn: async (notes: string) => {
+      return await apiRequest("PATCH", `/api/applications/${id}`, { notes });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/applications", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+      setNotesDialogOpen(false);
+      toast({
+        title: "Notes saved",
+        description: "Your notes have been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save notes. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("DELETE", `/api/applications/${id}`);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+      toast({
+        title: "Application deleted",
+        description: "The application has been removed successfully.",
+      });
+      setLocation("/applications");
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete application. Please try again.",
         variant: "destructive",
       });
     },
@@ -373,6 +450,16 @@ export default function ApplicationDetail() {
               <Button 
                 className="w-full" 
                 variant="outline"
+                onClick={() => {
+                  setEditFormData({
+                    company: application.company,
+                    position: application.position,
+                    location: application.location,
+                    jobDescription: application.jobDescription || "",
+                    status: application.status,
+                  });
+                  setEditDialogOpen(true);
+                }}
                 data-testid="button-edit-application"
               >
                 Edit Application
@@ -380,13 +467,18 @@ export default function ApplicationDetail() {
               <Button 
                 className="w-full" 
                 variant="outline"
+                onClick={() => {
+                  setNotesContent(application.notes || "");
+                  setNotesDialogOpen(true);
+                }}
                 data-testid="button-add-notes"
               >
-                Add Notes
+                {application.notes ? "Edit Notes" : "Add Notes"}
               </Button>
               <Button 
                 className="w-full text-destructive" 
                 variant="outline"
+                onClick={() => setDeleteDialogOpen(true)}
                 data-testid="button-delete-application"
               >
                 Delete Application
@@ -712,6 +804,165 @@ export default function ApplicationDetail() {
                 </div>
               </div>
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Application Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Application</DialogTitle>
+            <DialogDescription>
+              Update the details of your job application
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-company">Company</Label>
+              <Input
+                id="edit-company"
+                value={editFormData.company}
+                onChange={(e) => setEditFormData({ ...editFormData, company: e.target.value })}
+                data-testid="input-edit-company"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-position">Position</Label>
+              <Input
+                id="edit-position"
+                value={editFormData.position}
+                onChange={(e) => setEditFormData({ ...editFormData, position: e.target.value })}
+                data-testid="input-edit-position"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-location">Location</Label>
+              <Input
+                id="edit-location"
+                value={editFormData.location}
+                onChange={(e) => setEditFormData({ ...editFormData, location: e.target.value })}
+                data-testid="input-edit-location"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-status">Status</Label>
+              <Select value={editFormData.status} onValueChange={(value) => setEditFormData({ ...editFormData, status: value })}>
+                <SelectTrigger id="edit-status" data-testid="select-edit-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Not Yet Applied">Not Yet Applied</SelectItem>
+                  <SelectItem value="applied">Applied</SelectItem>
+                  <SelectItem value="interview">Interviewing</SelectItem>
+                  <SelectItem value="offer">Offer</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-job-description">Job Description</Label>
+              <Textarea
+                id="edit-job-description"
+                placeholder="Paste the job description here..."
+                value={editFormData.jobDescription}
+                onChange={(e) => setEditFormData({ ...editFormData, jobDescription: e.target.value })}
+                className="min-h-[120px]"
+                data-testid="textarea-edit-job-description"
+              />
+            </div>
+            <div className="flex gap-2 pt-4">
+              <Button
+                onClick={() => setEditDialogOpen(false)}
+                variant="outline"
+                className="flex-1"
+                data-testid="button-cancel-edit"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => updateMutation.mutate(editFormData)}
+                disabled={updateMutation.isPending}
+                className="flex-1"
+                data-testid="button-save-edit"
+              >
+                {updateMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add/Edit Notes Dialog */}
+      <Dialog open={notesDialogOpen} onOpenChange={setNotesDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{application?.notes ? "Edit Notes" : "Add Notes"}</DialogTitle>
+            <DialogDescription>
+              Keep track of important details about this application
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="notes-content">Notes</Label>
+              <Textarea
+                id="notes-content"
+                placeholder="Add any notes, reminders, or important information about this application..."
+                value={notesContent}
+                onChange={(e) => setNotesContent(e.target.value)}
+                className="min-h-[200px]"
+                data-testid="textarea-notes"
+              />
+            </div>
+            <div className="flex gap-2 pt-4">
+              <Button
+                onClick={() => setNotesDialogOpen(false)}
+                variant="outline"
+                className="flex-1"
+                data-testid="button-cancel-notes"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => updateNotesMutation.mutate(notesContent)}
+                disabled={updateNotesMutation.isPending}
+                className="flex-1"
+                data-testid="button-save-notes"
+              >
+                {updateNotesMutation.isPending ? "Saving..." : "Save Notes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Application?</DialogTitle>
+            <DialogDescription>
+              This action cannot be undone. This will permanently delete the application for {application?.position} at {application?.company}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2 pt-4">
+            <Button
+              onClick={() => setDeleteDialogOpen(false)}
+              variant="outline"
+              className="flex-1"
+              data-testid="button-cancel-delete"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => deleteMutation.mutate()}
+              disabled={deleteMutation.isPending}
+              variant="destructive"
+              className="flex-1"
+              data-testid="button-confirm-delete"
+            >
+              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
