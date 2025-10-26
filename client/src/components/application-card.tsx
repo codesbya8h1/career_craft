@@ -20,6 +20,10 @@ interface ApplicationCardProps {
   location: string;
   appliedDate: string;
   status: string;
+  jobDescription?: string;
+  notes?: string;
+  onEdit?: () => void;
+  onAddNotes?: () => void;
 }
 
 const statusConfig: Record<string, { label: string; className: string }> = {
@@ -35,7 +39,7 @@ const statusConfig: Record<string, { label: string; className: string }> = {
   "rejected": { label: "Rejected", className: "bg-muted text-muted-foreground border-border" },
 };
 
-export function ApplicationCard({ id, company, position, location, appliedDate, status }: ApplicationCardProps) {
+export function ApplicationCard({ id, company, position, location, appliedDate, status, jobDescription, notes, onEdit, onAddNotes }: ApplicationCardProps) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const statusInfo = statusConfig[status] || { label: status, className: "bg-muted text-muted-foreground border-border" };
@@ -72,8 +76,24 @@ export function ApplicationCard({ id, company, position, location, appliedDate, 
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem data-testid="menu-view-details">View Details</DropdownMenuItem>
-            <DropdownMenuItem data-testid="menu-edit">Edit</DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={() => setLocation(`/applications/${id}`)}
+              data-testid="menu-view-details"
+            >
+              View Details
+            </DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={() => onEdit?.()}
+              data-testid="menu-edit"
+            >
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={() => onAddNotes?.()}
+              data-testid="menu-add-notes"
+            >
+              {notes ? "Edit Notes" : "Add Notes"}
+            </DropdownMenuItem>
             <DropdownMenuItem 
               data-testid="menu-delete" 
               className="text-destructive"

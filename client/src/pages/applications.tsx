@@ -23,7 +23,10 @@ export default function Applications() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const { toast } = useToast();
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [notesDialogOpen, setNotesDialogOpen] = useState(false);
+  const [selectedAppId, setSelectedAppId] = useState("");
+  const { toast} = useToast();
 
   const { data: applications = [], isLoading } = useQuery<Application[]>({
     queryKey: ["/api/applications"],
@@ -37,6 +40,16 @@ export default function Applications() {
     status: "Not Yet Applied",
   });
 
+  const [editFormData, setEditFormData] = useState({
+    company: "",
+    position: "",
+    location: "",
+    jobDescription: "",
+    status: "Not Yet Applied",
+  });
+
+  const [notesContent, setNotesContent] = useState("");
+
   const createMutation = useMutation({
     mutationFn: async () => {
       return await apiRequest("POST", "/api/applications", formData);
@@ -48,6 +61,48 @@ export default function Applications() {
       toast({
         title: "Application created",
         description: "Your job application has been added successfully.",
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: typeof editFormData) => {
+      return await apiRequest("PATCH", `/api/applications/${selectedAppId}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+      setEditDialogOpen(false);
+      toast({
+        title: "Application updated",
+        description: "Your changes have been saved successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update application. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateNotesMutation = useMutation({
+    mutationFn: async (notes: string) => {
+      return await apiRequest("PATCH", `/api/applications/${selectedAppId}`, { notes });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+      setNotesDialogOpen(false);
+      toast({
+        title: "Notes saved",
+        description: "Your notes have been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save notes. Please try again.",
+        variant: "destructive",
       });
     },
   });
@@ -188,11 +243,157 @@ export default function Applications() {
                 location={app.location}
                 appliedDate={new Date(app.appliedDate).toLocaleDateString()}
                 status={app.status as any}
+                jobDescription={app.jobDescription ?? undefined}
+                notes={app.notes ?? undefined}
+                onEdit={() => {
+                  setSelectedAppId(app.id);
+                  setEditFormData({
+                    company: app.company,
+                    position: app.position,
+                    location: app.location,
+                    jobDescription: app.jobDescription || "",
+                    status: app.status,
+                  });
+                  setEditDialogOpen(true);
+                }}
+                onAddNotes={() => {
+                  setSelectedAppId(app.id);
+                  setNotesContent(app.notes || "");
+                  setNotesDialogOpen(true);
+                }}
               />
             ))
           )}
         </div>
       )}
+
+      {/* Edit Application Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Application</DialogTitle>
+            <DialogDescription>
+              Update the details of your job application
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-company-page">Company</Label>
+              <Input
+                id="edit-company-page"
+                value={editFormData.company}
+                onChange={(e) => setEditFormData({ ...editFormData, company: e.target.value })}
+                data-testid="input-edit-company-page"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-position-page">Position</Label>
+              <Input
+                id="edit-position-page"
+                value={editFormData.position}
+                onChange={(e) => setEditFormData({ ...editFormData, position: e.target.value })}
+                data-testid="input-edit-position-page"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-location-page">Location</Label>
+              <Input
+                id="edit-location-page"
+                value={editFormData.location}
+                onChange={(e) => setEditFormData({ ...editFormData, location: e.target.value })}
+                data-testid="input-edit-location-page"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-status-page">Status</Label>
+              <Select value={editFormData.status} onValueChange={(value) => setEditFormData({ ...editFormData, status: value })}>
+                <SelectTrigger id="edit-status-page" data-testid="select-edit-status-page">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Not Yet Applied">Not Yet Applied</SelectItem>
+                  <SelectItem value="applied">Applied</SelectItem>
+                  <SelectItem value="interview">Interviewing</SelectItem>
+                  <SelectItem value="offer">Offer</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-job-description-page">Job Description</Label>
+              <Textarea
+                id="edit-job-description-page"
+                placeholder="Paste the job description here..."
+                value={editFormData.jobDescription}
+                onChange={(e) => setEditFormData({ ...editFormData, jobDescription: e.target.value })}
+                className="min-h-[120px]"
+                data-testid="textarea-edit-job-description-page"
+              />
+            </div>
+            <div className="flex gap-2 pt-4">
+              <Button
+                onClick={() => setEditDialogOpen(false)}
+                variant="outline"
+                className="flex-1"
+                data-testid="button-cancel-edit-page"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => updateMutation.mutate(editFormData)}
+                disabled={updateMutation.isPending}
+                className="flex-1"
+                data-testid="button-save-edit-page"
+              >
+                {updateMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add/Edit Notes Dialog */}
+      <Dialog open={notesDialogOpen} onOpenChange={setNotesDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Add Notes</DialogTitle>
+            <DialogDescription>
+              Keep track of important details about this application
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="notes-content-page">Notes</Label>
+              <Textarea
+                id="notes-content-page"
+                placeholder="Add any notes, reminders, or important information about this application..."
+                value={notesContent}
+                onChange={(e) => setNotesContent(e.target.value)}
+                className="min-h-[200px]"
+                data-testid="textarea-notes-page"
+              />
+            </div>
+            <div className="flex gap-2 pt-4">
+              <Button
+                onClick={() => setNotesDialogOpen(false)}
+                variant="outline"
+                className="flex-1"
+                data-testid="button-cancel-notes-page"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => updateNotesMutation.mutate(notesContent)}
+                disabled={updateNotesMutation.isPending}
+                className="flex-1"
+                data-testid="button-save-notes-page"
+              >
+                {updateNotesMutation.isPending ? "Saving..." : "Save Notes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
