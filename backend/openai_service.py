@@ -3,7 +3,12 @@ import json
 from openai import OpenAI
 from typing import List, Dict, Any
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+def get_client():
+    """Get OpenAI client with current API key from environment."""
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise ValueError("OPENAI_API_KEY environment variable is not set")
+    return OpenAI(api_key=api_key)
 
 async def analyze_resume(resume_text: str) -> Dict[str, Any]:
     """Analyze a resume and provide a score and detailed feedback."""
@@ -21,6 +26,7 @@ Provide your response in the following JSON format:
   "analysis": "<detailed analysis with specific suggestions>"
 }}"""
 
+    client = get_client()
     response = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}],
@@ -59,6 +65,7 @@ Provide your response in the following JSON format:
   ]
 }}"""
 
+    client = get_client()
     response = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}],
@@ -82,6 +89,7 @@ Provide constructive feedback on their answer, including:
 
 Keep the feedback encouraging and actionable."""
 
+    client = get_client()
     response = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}],
@@ -121,6 +129,7 @@ Provide your analysis in the following JSON format:
 
 Make the recommendations as specific as possible with actual text changes, not generic advice."""
 
+    client = get_client()
     response = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}],
@@ -156,6 +165,7 @@ Requirements:
 
 Return ONLY the cover letter text, no additional formatting or JSON."""
 
+    client = get_client()
     response = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}],
