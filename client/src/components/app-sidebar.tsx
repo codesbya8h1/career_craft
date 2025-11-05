@@ -1,4 +1,4 @@
-import { Briefcase, LayoutDashboard, FileText, Target, MessageSquare, Settings, Plus } from "lucide-react";
+import { Briefcase, LayoutDashboard, FileText, Target, MessageSquare, Settings } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -10,9 +10,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarHeader,
-  SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
 
 const navItems = [
   {
@@ -78,13 +76,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      
-      <SidebarFooter className="border-t p-4">
-        <Button className="w-full gap-2" data-testid="button-new-application">
-          <Plus className="w-4 h-4" />
-          New Application
-        </Button>
-      </SidebarFooter>
     </Sidebar>
   );
 }
