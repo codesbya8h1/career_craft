@@ -11,10 +11,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Building2, MapPin, Calendar, FileText, Sparkles, CheckCircle2, XCircle, Lightbulb, Upload, Type, List } from "lucide-react";
+import { ArrowLeft, Building2, MapPin, Calendar, FileText, Sparkles, CheckCircle2, XCircle, Lightbulb, Upload, Type, List, Download } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Application, Resume } from "@shared/schema";
+import jsPDF from "jspdf";
 
 const statusConfig: Record<string, { label: string; className: string }> = {
   "Not Yet Applied": { label: "Not Yet Applied", className: "bg-muted text-muted-foreground border-border" },
@@ -268,6 +269,35 @@ export default function ApplicationDetail() {
       const resume = await pasteResumeMutation.mutateAsync({ title: pasteTitle, content: pasteContent });
       reviewMutation.mutate(resume.id);
     }
+  };
+
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    const margin = 20;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const contentWidth = pageWidth - 2 * margin;
+    const lineHeight = 7;
+    
+    const lines = doc.splitTextToSize(coverLetter, contentWidth);
+    let y = margin;
+    
+    for (let i = 0; i < lines.length; i++) {
+      if (y + lineHeight > pageHeight - margin) {
+        doc.addPage();
+        y = margin;
+      }
+      doc.text(lines[i], margin, y);
+      y += lineHeight;
+    }
+    
+    const filename = `CoverLetter_${application?.company}_${application?.position}.pdf`.replace(/[^a-zA-Z0-9_\-]/g, '_');
+    doc.save(filename);
+    
+    toast({
+      title: "Downloaded!",
+      description: "Cover letter saved as PDF.",
+    });
   };
 
   if (isLoading) {
@@ -780,7 +810,7 @@ export default function ApplicationDetail() {
                     />
                   </CardContent>
                 </Card>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     onClick={() => {
                       navigator.clipboard.writeText(coverLetter);
@@ -791,13 +821,24 @@ export default function ApplicationDetail() {
                     }}
                     variant="outline"
                     className="flex-1"
+                    data-testid="button-copy-cover-letter"
                   >
                     Copy to Clipboard
+                  </Button>
+                  <Button
+                    onClick={handleDownloadPDF}
+                    variant="outline"
+                    className="flex-1 gap-2"
+                    data-testid="button-download-pdf"
+                  >
+                    <Download className="w-4 h-4" />
+                    Download PDF
                   </Button>
                   <Button
                     onClick={() => setCoverLetter("")}
                     variant="outline"
                     className="flex-1"
+                    data-testid="button-generate-new"
                   >
                     Generate New
                   </Button>
