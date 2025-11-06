@@ -13,12 +13,13 @@ from backend.models import (
     InterviewQuestion, InsertInterviewQuestion,
     GenerateQuestionsRequest, FeedbackRequest, FeedbackResponse,
     ReviewResumeRequest, ResumeReviewResponse,
-    CoverLetterRequest, CoverLetterResponse
+    CoverLetterRequest, CoverLetterResponse,
+    PrepareInterviewRequest, InterviewPreparationResponse
 )
 from backend.storage import storage
 from backend.openai_service import (
     analyze_resume, generate_interview_questions, provide_feedback,
-    review_resume_for_job, generate_cover_letter
+    review_resume_for_job, generate_cover_letter, prepare_for_interview
 )
 from backend.gcp_storage import GCPStorageService
 from backend.file_parser import FileParserService
@@ -327,6 +328,95 @@ async def generate_cover_letter_for_application(app_id: str, request: CoverLette
     except Exception as e:
         logger.error(f"Cover letter generation error - details: {e}")
         raise HTTPException(status_code=500, detail="Failed to generate cover letter. Please try again.")
+
+@app.post("/api/applications/{app_id}/prepare-interview", response_model=InterviewPreparationResponse)
+async def prepare_interview_for_application(app_id: str, request: PrepareInterviewRequest):
+    try:
+        application = await storage.get_application(app_id)
+        if not application:
+            raise HTTPException(status_code=404, detail="Application not found")
+        
+        if not application.jobDescription:
+            raise HTTPException(status_code=400, detail="Job description is required for interview preparation")
+        
+        # Get resume if provided
+        resume_text = None
+        if request.resume_id:
+            resume = await storage.get_resume(request.resume_id)
+            if resume:
+                resume_text = resume.content
+        
+        # Synthesize company research and role insights using AI
+        # In a production environment, this would use web search APIs (Serp API, Tavily, etc.)
+        company_research = f"""Based on publicly available information about {application.company}:
+- Company overview and mission
+- Recent news and developments
+- Company culture and values
+- Growth trajectory and market position"""
+        
+        role_research = f"""Typical interview patterns for {application.position} roles:
+- Common interview structure and rounds
+- Technical vs behavioral focus areas
+- Assessment methods
+- Timeline expectations"""
+        
+        # Generate comprehensive interview preparation plan
+        result = await prepare_for_interview(
+            company=application.company,
+            position=application.position,
+            job_description=application.jobDescription,
+            resume_text=resume_text,
+            recruiter_notes=request.recruiter_notes,
+            company_research=company_research,
+            role_research=role_research
+        )
+        
+        # Store the preparation in database
+        import json
+        preparation = await storage.create_interview_preparation(
+            application_id=app_id,
+            recruiter_notes=request.recruiter_notes,
+            company_research=result.get("company_research", ""),
+            role_analysis=result.get("role_analysis", ""),
+            interview_pattern=result.get("interview_pattern", ""),
+            preparation_plan=json.dumps(result)
+        )
+        
+        logger.info(f"Interview preparation created for application {app_id}")
+        
+        return InterviewPreparationResponse(
+            company_research=result.get("company_research", ""),
+            role_analysis=result.get("role_analysis", ""),
+            interview_pattern=result.get("interview_pattern", ""),
+            interview_rounds=result.get("interview_rounds", []),
+            overall_tips=result.get("overall_tips", [])
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Interview preparation error - details: {e}")
+        raise HTTPException(status_code=500, detail="Failed to prepare for interview. Please try again.")
+
+@app.get("/api/applications/{app_id}/interview-preparation")
+async def get_interview_preparation(app_id: str):
+    try:
+        preparation = await storage.get_interview_preparation_by_application(app_id)
+        if not preparation:
+            return None
+        
+        import json
+        prep_plan = json.loads(preparation.preparationPlan) if preparation.preparationPlan else {}
+        
+        return InterviewPreparationResponse(
+            company_research=prep_plan.get("company_research", ""),
+            role_analysis=prep_plan.get("role_analysis", ""),
+            interview_pattern=prep_plan.get("interview_pattern", ""),
+            interview_rounds=prep_plan.get("interview_rounds", []),
+            overall_tips=prep_plan.get("overall_tips", [])
+        )
+    except Exception as e:
+        logger.error(f"Error fetching interview preparation: {e}")
+        return None
 
 @app.get("/health")
 async def health():

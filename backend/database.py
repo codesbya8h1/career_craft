@@ -61,6 +61,18 @@ class InterviewQuestionDB(Base):
     difficulty = Column(String, nullable=False)
     category = Column(String, nullable=False)
 
+class InterviewPreparationDB(Base):
+    __tablename__ = "interview_preparations"
+    
+    id = Column(String, primary_key=True)
+    applicationId = Column(String, nullable=False)
+    recruiterNotes = Column(Text, nullable=True)
+    companyResearch = Column(Text, nullable=True)
+    roleAnalysis = Column(Text, nullable=True)
+    interviewPattern = Column(Text, nullable=True)
+    preparationPlan = Column(Text, nullable=True)
+    createdAt = Column(DateTime, nullable=False, default=datetime.now)
+
 def init_db():
     """Initialize database tables"""
     Base.metadata.create_all(bind=engine)

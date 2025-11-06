@@ -5,7 +5,8 @@ from backend.models import (
     User, InsertUser,
     Application, InsertApplication, UpdateApplication,
     Resume, InsertResume,
-    InterviewQuestion, InsertInterviewQuestion
+    InterviewQuestion, InsertInterviewQuestion,
+    InterviewPreparation
 )
 
 class MemStorage:
@@ -14,6 +15,7 @@ class MemStorage:
         self.applications: Dict[str, Application] = {}
         self.resumes: Dict[str, Resume] = {}
         self.interview_questions: Dict[str, InterviewQuestion] = {}
+        self.interview_preparations: Dict[str, InterviewPreparation] = {}
 
     # User methods
     async def get_user(self, user_id: str) -> Optional[User]:
@@ -124,14 +126,45 @@ class MemStorage:
         self.interview_questions[question_id] = question
         return question
 
+    # Interview Preparation methods
+    async def get_interview_preparation_by_application(self, application_id: str) -> Optional[InterviewPreparation]:
+        for prep in self.interview_preparations.values():
+            if prep.applicationId == application_id:
+                return prep
+        return None
+
+    async def create_interview_preparation(
+        self,
+        application_id: str,
+        recruiter_notes: Optional[str],
+        company_research: str,
+        role_analysis: str,
+        interview_pattern: str,
+        preparation_plan: str
+    ) -> InterviewPreparation:
+        prep_id = str(uuid.uuid4())
+        preparation = InterviewPreparation(
+            id=prep_id,
+            applicationId=application_id,
+            recruiterNotes=recruiter_notes,
+            companyResearch=company_research,
+            roleAnalysis=role_analysis,
+            interviewPattern=interview_pattern,
+            preparationPlan=preparation_plan,
+            createdAt=datetime.now()
+        )
+        self.interview_preparations[prep_id] = preparation
+        return preparation
+
 class DatabaseStorage:
     def __init__(self):
-        from backend.database import SessionLocal, ApplicationDB, ResumeDB, InterviewQuestionDB, UserDB
+        from backend.database import SessionLocal, ApplicationDB, ResumeDB, InterviewQuestionDB, UserDB, InterviewPreparationDB
         self.SessionLocal = SessionLocal
         self.ApplicationDB = ApplicationDB
         self.ResumeDB = ResumeDB
         self.InterviewQuestionDB = InterviewQuestionDB
         self.UserDB = UserDB
+        self.InterviewPreparationDB = InterviewPreparationDB
 
     # User methods
     async def get_user(self, user_id: str) -> Optional[User]:
@@ -418,6 +451,66 @@ class DatabaseStorage:
                 sampleAnswer=question_db.sampleAnswer,
                 difficulty=question_db.difficulty,
                 category=question_db.category
+            )
+        finally:
+            db.close()
+
+    # Interview Preparation methods
+    async def get_interview_preparation_by_application(self, application_id: str) -> Optional[InterviewPreparation]:
+        db = self.SessionLocal()
+        try:
+            prep_db = db.query(self.InterviewPreparationDB).filter(
+                self.InterviewPreparationDB.applicationId == application_id
+            ).first()
+            if not prep_db:
+                return None
+            return InterviewPreparation(
+                id=prep_db.id,
+                applicationId=prep_db.applicationId,
+                recruiterNotes=prep_db.recruiterNotes,
+                companyResearch=prep_db.companyResearch,
+                roleAnalysis=prep_db.roleAnalysis,
+                interviewPattern=prep_db.interviewPattern,
+                preparationPlan=prep_db.preparationPlan,
+                createdAt=prep_db.createdAt
+            )
+        finally:
+            db.close()
+
+    async def create_interview_preparation(
+        self,
+        application_id: str,
+        recruiter_notes: Optional[str],
+        company_research: str,
+        role_analysis: str,
+        interview_pattern: str,
+        preparation_plan: str
+    ) -> InterviewPreparation:
+        db = self.SessionLocal()
+        try:
+            prep_id = str(uuid.uuid4())
+            prep_db = self.InterviewPreparationDB(
+                id=prep_id,
+                applicationId=application_id,
+                recruiterNotes=recruiter_notes,
+                companyResearch=company_research,
+                roleAnalysis=role_analysis,
+                interviewPattern=interview_pattern,
+                preparationPlan=preparation_plan,
+                createdAt=datetime.now()
+            )
+            db.add(prep_db)
+            db.commit()
+            db.refresh(prep_db)
+            return InterviewPreparation(
+                id=prep_db.id,
+                applicationId=prep_db.applicationId,
+                recruiterNotes=prep_db.recruiterNotes,
+                companyResearch=prep_db.companyResearch,
+                roleAnalysis=prep_db.roleAnalysis,
+                interviewPattern=prep_db.interviewPattern,
+                preparationPlan=prep_db.preparationPlan,
+                createdAt=prep_db.createdAt
             )
         finally:
             db.close()

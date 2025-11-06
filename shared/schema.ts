@@ -38,6 +38,17 @@ export const interviewQuestions = pgTable("interview_questions", {
   category: text("category").notNull(),
 });
 
+export const interviewPreparations = pgTable("interview_preparations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  applicationId: varchar("application_id").notNull(),
+  recruiterNotes: text("recruiter_notes"),
+  companyResearch: text("company_research"),
+  roleAnalysis: text("role_analysis"),
+  interviewPattern: text("interview_pattern"),
+  preparationPlan: text("preparation_plan"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -59,6 +70,11 @@ export const insertInterviewQuestionSchema = createInsertSchema(interviewQuestio
   id: true,
 });
 
+export const insertInterviewPreparationSchema = createInsertSchema(interviewPreparations).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertApplication = z.infer<typeof insertApplicationSchema>;
@@ -67,3 +83,5 @@ export type InsertResume = z.infer<typeof insertResumeSchema>;
 export type Resume = typeof resumes.$inferSelect;
 export type InsertInterviewQuestion = z.infer<typeof insertInterviewQuestionSchema>;
 export type InterviewQuestion = typeof interviewQuestions.$inferSelect;
+export type InsertInterviewPreparation = z.infer<typeof insertInterviewPreparationSchema>;
+export type InterviewPreparation = typeof interviewPreparations.$inferSelect;

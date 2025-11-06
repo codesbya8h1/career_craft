@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Building2, MapPin, Calendar, FileText, Sparkles, CheckCircle2, XCircle, Lightbulb, Upload, Type, List, Download } from "lucide-react";
+import { ArrowLeft, Building2, MapPin, Calendar, FileText, Sparkles, CheckCircle2, XCircle, Lightbulb, Upload, Type, List, Download, GraduationCap } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Application, Resume } from "@shared/schema";
@@ -52,6 +52,10 @@ export default function ApplicationDetail() {
     status: "Not Yet Applied",
   });
   const [notesContent, setNotesContent] = useState("");
+  const [interviewPrepDialogOpen, setInterviewPrepDialogOpen] = useState(false);
+  const [recruiterNotes, setRecruiterNotes] = useState("");
+  const [selectedInterviewResumeId, setSelectedInterviewResumeId] = useState("");
+  const [interviewPrep, setInterviewPrep] = useState<InterviewPreparationResponse | null>(null);
 
   type RecommendationItem = {
     before: string;
@@ -69,6 +73,23 @@ export default function ApplicationDetail() {
 
   type CoverLetterResponse = {
     cover_letter: string;
+  };
+
+  type InterviewRound = {
+    round_name: string;
+    round_type: string;
+    focus_areas: string[];
+    sample_questions: string[];
+    preparation_tips: string[];
+    questions_to_ask: string[];
+  };
+
+  type InterviewPreparationResponse = {
+    company_research: string;
+    role_analysis: string;
+    interview_pattern: string;
+    interview_rounds: InterviewRound[];
+    overall_tips: string[];
   };
 
   const { data: application, isLoading } = useQuery<Application>({
@@ -125,6 +146,31 @@ export default function ApplicationDetail() {
       toast({
         title: "Error",
         description: "Failed to generate cover letter. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const interviewPrepMutation = useMutation<InterviewPreparationResponse, Error, { recruiter_notes?: string; resume_id?: string }>({
+    mutationFn: async (data) => {
+      const response = await apiRequest("POST", `/api/applications/${id}/prepare-interview`, {
+        application_id: id,
+        recruiter_notes: data.recruiter_notes || null,
+        resume_id: data.resume_id || null,
+      });
+      return await response.json() as InterviewPreparationResponse;
+    },
+    onSuccess: (data) => {
+      setInterviewPrep(data);
+      toast({
+        title: "Interview preparation ready!",
+        description: "Your comprehensive interview prep plan has been generated.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to prepare interview. Please try again.",
         variant: "destructive",
       });
     },
@@ -465,9 +511,33 @@ export default function ApplicationDetail() {
                 <FileText className="w-4 h-4" />
                 Generate Cover Letter
               </Button>
+              {application?.status === "Interviewing" && (
+                <Button 
+                  className="w-full gap-2" 
+                  variant="default"
+                  onClick={() => {
+                    if (!application?.jobDescription) {
+                      toast({
+                        title: "Job description required",
+                        description: "Please add a job description for interview preparation.",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+                    setInterviewPrepDialogOpen(true);
+                    setInterviewPrep(null);
+                    setRecruiterNotes("");
+                    setSelectedInterviewResumeId("");
+                  }}
+                  data-testid="button-prepare-interview"
+                >
+                  <GraduationCap className="w-4 h-4" />
+                  Prepare for Interview
+                </Button>
+              )}
               <Separator className="my-2" />
               <p className="text-xs text-muted-foreground">
-                Use AI to analyze how well your resume matches this job or generate a tailored cover letter.
+                Use AI to analyze how well your resume matches this job{application?.status === "Interviewing" ? ", generate a tailored cover letter, or get comprehensive interview preparation" : " or generate a tailored cover letter"}.
               </p>
             </CardContent>
           </Card>
@@ -1004,6 +1074,176 @@ export default function ApplicationDetail() {
             >
               {deleteMutation.isPending ? "Deleting..." : "Delete"}
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Interview Preparation Dialog */}
+      <Dialog 
+        open={interviewPrepDialogOpen} 
+        onOpenChange={(open) => {
+          setInterviewPrepDialogOpen(open);
+          if (!open) {
+            setInterviewPrep(null);
+            setRecruiterNotes("");
+            setSelectedInterviewResumeId("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>AI-Powered Interview Preparation</DialogTitle>
+            <DialogDescription>
+              Get a comprehensive preparation plan tailored to this specific interview
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {!interviewPrep ? (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="recruiter-notes">Recruiter Communications (Optional)</Label>
+                  <Textarea
+                    id="recruiter-notes"
+                    placeholder="Paste any emails or messages from the recruiter about the interview process, rounds, or what to expect..."
+                    value={recruiterNotes}
+                    onChange={(e) => setRecruiterNotes(e.target.value)}
+                    className="min-h-[120px]"
+                    data-testid="textarea-recruiter-notes"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Include any details about interview rounds, technical assessments, or specific areas they mentioned.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Select Resume (Optional)</Label>
+                  <Select value={selectedInterviewResumeId} onValueChange={setSelectedInterviewResumeId}>
+                    <SelectTrigger data-testid="select-resume-interview-prep">
+                      <SelectValue placeholder="Choose a resume for context (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {resumes.map((resume) => (
+                        <SelectItem key={resume.id} value={resume.id}>
+                          {resume.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Providing your resume helps tailor preparation to your background.
+                  </p>
+                </div>
+                <Button
+                  onClick={() => interviewPrepMutation.mutate({
+                    recruiter_notes: recruiterNotes || undefined,
+                    resume_id: selectedInterviewResumeId || undefined,
+                  })}
+                  disabled={interviewPrepMutation.isPending}
+                  className="w-full"
+                  data-testid="button-generate-prep-plan"
+                >
+                  {interviewPrepMutation.isPending ? "Preparing..." : "Generate Interview Preparation Plan"}
+                </Button>
+              </>
+            ) : (
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Company Research</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm whitespace-pre-wrap">{interviewPrep.company_research}</p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Role Analysis</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm whitespace-pre-wrap">{interviewPrep.role_analysis}</p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Interview Pattern</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm whitespace-pre-wrap">{interviewPrep.interview_pattern}</p>
+                  </CardContent>
+                </Card>
+
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Interview Rounds</h3>
+                  {interviewPrep.interview_rounds.map((round, index) => (
+                    <Card key={index}>
+                      <CardHeader>
+                        <CardTitle className="text-md flex items-center gap-2">
+                          <Badge variant="outline">{round.round_type}</Badge>
+                          {round.round_name}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div>
+                          <h4 className="font-semibold text-sm mb-2">Focus Areas:</h4>
+                          <ul className="list-disc list-inside space-y-1">
+                            {round.focus_areas.map((area, i) => (
+                              <li key={i} className="text-sm text-muted-foreground">{area}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-sm mb-2">Sample Questions:</h4>
+                          <ul className="list-disc list-inside space-y-1">
+                            {round.sample_questions.map((q, i) => (
+                              <li key={i} className="text-sm text-muted-foreground">{q}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-sm mb-2">Preparation Tips:</h4>
+                          <ul className="list-disc list-inside space-y-1">
+                            {round.preparation_tips.map((tip, i) => (
+                              <li key={i} className="text-sm text-muted-foreground">{tip}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-sm mb-2">Questions to Ask Interviewer:</h4>
+                          <ul className="list-disc list-inside space-y-1">
+                            {round.questions_to_ask.map((q, i) => (
+                              <li key={i} className="text-sm text-muted-foreground">{q}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Overall Tips</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="list-disc list-inside space-y-2">
+                      {interviewPrep.overall_tips.map((tip, i) => (
+                        <li key={i} className="text-sm">{tip}</li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+
+                <Button
+                  onClick={() => setInterviewPrep(null)}
+                  variant="outline"
+                  className="w-full"
+                  data-testid="button-generate-new-prep"
+                >
+                  Generate New Preparation Plan
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

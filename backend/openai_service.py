@@ -1,7 +1,7 @@
 import os
 import json
 from openai import OpenAI
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 def get_client():
     """Get OpenAI client with current API key from environment."""
@@ -173,3 +173,69 @@ Return ONLY the cover letter text, no additional formatting or JSON."""
     )
 
     return response.choices[0].message.content or "Unable to generate cover letter."
+
+async def prepare_for_interview(
+    company: str,
+    position: str,
+    job_description: str,
+    resume_text: Optional[str],
+    recruiter_notes: Optional[str],
+    company_research: str,
+    role_research: str
+) -> Dict[str, Any]:
+    """Generate comprehensive interview preparation plan based on research and context."""
+    context_parts = [
+        f"Company: {company}",
+        f"Position: {position}",
+        f"Job Description:\n{job_description}",
+        f"\nCompany Research:\n{company_research}",
+        f"\nRole & Interview Pattern Research:\n{role_research}"
+    ]
+    
+    if resume_text:
+        context_parts.append(f"\nCandidate's Resume:\n{resume_text}")
+    
+    if recruiter_notes:
+        context_parts.append(f"\nRecruiter Communications:\n{recruiter_notes}")
+    
+    context = "\n\n".join(context_parts)
+    
+    prompt = f"""You are an expert interview coach. Based on the following information, create a comprehensive interview preparation plan.
+
+{context}
+
+Provide a detailed preparation plan in the following JSON format:
+{{
+  "company_research": "<summary of key company insights and how to use them in the interview>",
+  "role_analysis": "<detailed analysis of the role requirements and expectations>",
+  "interview_pattern": "<predicted interview structure and rounds based on research or typical patterns for this role>",
+  "interview_rounds": [
+    {{
+      "round_name": "<e.g., 'Initial Recruiter Call', 'Technical Interview', 'Hiring Manager Round'>",
+      "round_type": "<e.g., 'Phone Screen', 'Technical', 'Behavioral', 'Case Study'>",
+      "focus_areas": ["<area 1>", "<area 2>", ...],
+      "sample_questions": ["<question 1>", "<question 2>", ...],
+      "preparation_tips": ["<tip 1>", "<tip 2>", ...],
+      "questions_to_ask": ["<smart question 1>", "<smart question 2>", ...]
+    }}
+  ],
+  "overall_tips": ["<tip 1>", "<tip 2>", ...]
+}}
+
+Make sure to:
+1. Tailor advice to the specific company, role, and any recruiter communications provided
+2. Include practice questions for self-introduction and discussing past projects
+3. Suggest insightful questions the candidate can ask the interviewer based on the company and role
+4. Provide specific, actionable preparation tips
+5. If no specific interview pattern is mentioned in research or recruiter notes, infer typical rounds for this type of role"""
+
+    client = get_client()
+    response = client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.7,
+        response_format={"type": "json_object"}
+    )
+    
+    result = json.loads(response.choices[0].message.content or "{}")
+    return result

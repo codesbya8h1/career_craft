@@ -109,3 +109,34 @@ class CoverLetterRequest(BaseModel):
 
 class CoverLetterResponse(BaseModel):
     cover_letter: str
+
+# Interview Preparation models
+class InterviewPreparation(BaseModel):
+    id: str
+    applicationId: str
+    recruiterNotes: Optional[str] = None
+    companyResearch: Optional[str] = None
+    roleAnalysis: Optional[str] = None
+    interviewPattern: Optional[str] = None
+    preparationPlan: Optional[str] = None
+    createdAt: datetime
+
+class PrepareInterviewRequest(BaseModel):
+    application_id: str
+    recruiter_notes: Optional[str] = None
+    resume_id: Optional[str] = None
+
+class InterviewRound(BaseModel):
+    round_name: str
+    round_type: str
+    focus_areas: list[str]
+    sample_questions: list[str]
+    preparation_tips: list[str]
+    questions_to_ask: list[str]
+
+class InterviewPreparationResponse(BaseModel):
+    company_research: str
+    role_analysis: str
+    interview_pattern: str
+    interview_rounds: list[InterviewRound]
+    overall_tips: list[str]
