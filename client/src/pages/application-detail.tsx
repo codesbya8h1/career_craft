@@ -1235,7 +1235,11 @@ export default function ApplicationDetail() {
                 </Card>
 
                 <Button
-                  onClick={() => setInterviewPrep(null)}
+                  onClick={() => {
+                    setInterviewPrep(null);
+                    setRecruiterNotes("");
+                    setSelectedInterviewResumeId("");
+                  }}
                   variant="outline"
                   className="w-full"
                   data-testid="button-generate-new-prep"

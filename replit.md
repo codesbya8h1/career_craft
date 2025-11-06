@@ -12,9 +12,35 @@ CareerBoost AI is an intelligent web application that assists job seekers throug
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (October 2025)
+## Recent Changes (November 2025)
 
-**Latest: GCP Storage Integration with Enhanced AI Review (October 12, 2025)**
+**Latest: AI-Powered Interview Preparation Feature (November 6, 2025)**
+- ✅ Comprehensive interview preparation triggered when application status is "Interviewing"
+- ✅ Database schema updates:
+  - Added `interviewPreparations` table with full CRUD operations
+  - Stores preparation plans linked to specific applications
+- ✅ OpenAI-powered preparation plan generation including:
+  - Company research synthesized from AI training data (placeholder for future web search integration)
+  - Role analysis based on job description
+  - Interview pattern prediction
+  - Round-by-round preparation with focus areas, sample questions, tips, and counter questions
+  - Overall preparation tips
+- ✅ Frontend UI features:
+  - "Prepare for Interview" button appears only when status is "Interviewing"
+  - Dialog for inputting recruiter communications (optional)
+  - Resume selection for personalized context (optional)
+  - Comprehensive display of preparation plan with sections for company research, role analysis, interview rounds, and tips
+  - Generate new preparation plan functionality
+- ✅ Backend implementation:
+  - FastAPI endpoint: `/api/applications/:id/prepare-interview`
+  - Validates prerequisites (job description required)
+  - Gathers context from recruiter notes, resume content, and job description
+  - Structured JSON response aligned with frontend UI
+  - Durable storage of preparation plans
+- ✅ Architect-reviewed and approved with no regressions
+- ✅ Future improvements suggested: automated tests, persisting/loading previous preparations, integrating real web search provider
+
+**GCP Storage Integration with Enhanced AI Review (October 12, 2025)**
 - ✅ Direct Google Cloud Storage integration for file uploads:
   - Native google-cloud-storage SDK replacing Replit object storage
   - Username-based folder structure: `users/{username}/resumes/{timestamp}_{filename}`

@@ -65,13 +65,13 @@ class InterviewPreparationDB(Base):
     __tablename__ = "interview_preparations"
     
     id = Column(String, primary_key=True)
-    applicationId = Column(String, nullable=False)
-    recruiterNotes = Column(Text, nullable=True)
-    companyResearch = Column(Text, nullable=True)
-    roleAnalysis = Column(Text, nullable=True)
-    interviewPattern = Column(Text, nullable=True)
-    preparationPlan = Column(Text, nullable=True)
-    createdAt = Column(DateTime, nullable=False, default=datetime.now)
+    application_id = Column("application_id", String, nullable=False)
+    recruiter_notes = Column("recruiter_notes", Text, nullable=True)
+    company_research = Column("company_research", Text, nullable=True)
+    role_analysis = Column("role_analysis", Text, nullable=True)
+    interview_pattern = Column("interview_pattern", Text, nullable=True)
+    preparation_plan = Column("preparation_plan", Text, nullable=True)
+    created_at = Column("created_at", DateTime, nullable=False, default=datetime.now)
 
 def init_db():
     """Initialize database tables"""

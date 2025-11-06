@@ -460,19 +460,19 @@ class DatabaseStorage:
         db = self.SessionLocal()
         try:
             prep_db = db.query(self.InterviewPreparationDB).filter(
-                self.InterviewPreparationDB.applicationId == application_id
+                self.InterviewPreparationDB.application_id == application_id
             ).first()
             if not prep_db:
                 return None
             return InterviewPreparation(
                 id=prep_db.id,
-                applicationId=prep_db.applicationId,
-                recruiterNotes=prep_db.recruiterNotes,
-                companyResearch=prep_db.companyResearch,
-                roleAnalysis=prep_db.roleAnalysis,
-                interviewPattern=prep_db.interviewPattern,
-                preparationPlan=prep_db.preparationPlan,
-                createdAt=prep_db.createdAt
+                applicationId=prep_db.application_id,
+                recruiterNotes=prep_db.recruiter_notes,
+                companyResearch=prep_db.company_research,
+                roleAnalysis=prep_db.role_analysis,
+                interviewPattern=prep_db.interview_pattern,
+                preparationPlan=prep_db.preparation_plan,
+                createdAt=prep_db.created_at
             )
         finally:
             db.close()
@@ -491,26 +491,26 @@ class DatabaseStorage:
             prep_id = str(uuid.uuid4())
             prep_db = self.InterviewPreparationDB(
                 id=prep_id,
-                applicationId=application_id,
-                recruiterNotes=recruiter_notes,
-                companyResearch=company_research,
-                roleAnalysis=role_analysis,
-                interviewPattern=interview_pattern,
-                preparationPlan=preparation_plan,
-                createdAt=datetime.now()
+                application_id=application_id,
+                recruiter_notes=recruiter_notes,
+                company_research=company_research,
+                role_analysis=role_analysis,
+                interview_pattern=interview_pattern,
+                preparation_plan=preparation_plan,
+                created_at=datetime.now()
             )
             db.add(prep_db)
             db.commit()
             db.refresh(prep_db)
             return InterviewPreparation(
                 id=prep_db.id,
-                applicationId=prep_db.applicationId,
-                recruiterNotes=prep_db.recruiterNotes,
-                companyResearch=prep_db.companyResearch,
-                roleAnalysis=prep_db.roleAnalysis,
-                interviewPattern=prep_db.interviewPattern,
-                preparationPlan=prep_db.preparationPlan,
-                createdAt=prep_db.createdAt
+                applicationId=prep_db.application_id,
+                recruiterNotes=prep_db.recruiter_notes,
+                companyResearch=prep_db.company_research,
+                roleAnalysis=prep_db.role_analysis,
+                interviewPattern=prep_db.interview_pattern,
+                preparationPlan=prep_db.preparation_plan,
+                createdAt=prep_db.created_at
             )
         finally:
             db.close()
